@@ -203,18 +203,38 @@ test_that("analyses of the INCOV subset give the recorded results", {
         sum(SummarizedExperiment::assay(pseudobulk[[celltype]], "counts"))
     }, numeric(1))
     expect_equal(unname(totals), c(1626291, 1248577))
-    ## the association with age, adjusted for sex, as obtained when the
-    ## data were made (edgeR 4.99.13), with room for differences between
-    ## platforms
+    ## every donor has enough cells of both types, so no count is left out
+    counts <- SummarizedExperiment::assay(x, "counts")
+    expect_equal(totals[["Monocyte"]],
+        sum(counts[, x$cell_type == "Monocyte"]))
+    expect_equal(totals[["T cell"]], sum(counts[, x$cell_type == "T cell"]))
+
+    ## the association with age, adjusted for sex
     fit <- run_sc_exwas(x, exposure = "age", covariates = "sex_male")
     expect_identical(as.vector(table(fit$celltype)), c(7120L, 6574L))
     expect_identical(unique(fit$n_donors), 43L)
-    expect_identical(fit$gene[1:2], c("FOLR3", "IL32"))
-    expect_identical(fit$celltype[1:2], c("Monocyte", "T cell"))
-    expect_equal(fit$log2FC[1], 0.06437527, tolerance = 1e-4)
+    expect_false(anyDuplicated(paste(fit$celltype, fit$gene)) > 0L)
+    expect_equal(fit$padj_global, stats::p.adjust(fit$pvalue, "BH"))
+    expect_false(is.unsorted(fit$padj_global))
+
+    ## the recorded genes are looked up by cell type and gene. Each has the
+    ## smallest p-value of its cell type; which rows of the other cell type
+    ## it stands between depends on the empirical Bayes step of limma
+    by_type <- split(as.data.frame(fit), fit$celltype)
+    expect_identical(names(by_type), c("Monocyte", "T cell"))
+    first <- vapply(by_type, function(d) d$gene[which.min(d$pvalue)], "")
+    expect_identical(unname(first), c("FOLR3", "IL32"))
+    expect_identical(fit$gene[1], "FOLR3")
+    expect_identical(fit$celltype[1], "Monocyte")
+
+    ## as obtained when the data were made (edgeR 4.99.13), with room for
+    ## differences between platforms
+    folr3 <- by_type$Monocyte[by_type$Monocyte$gene == "FOLR3", ]
+    expect_identical(nrow(folr3), 1L)
+    expect_equal(folr3$log2FC, 0.06437527, tolerance = 1e-4)
     ## on the log scale: a tolerance is absolute for a value as small as
     ## this p-value
-    expect_equal(log10(fit$pvalue[1]), log10(1.334647e-12),
+    expect_equal(log10(folr3$pvalue), log10(1.334647e-12),
         tolerance = 1e-3)
 })
 

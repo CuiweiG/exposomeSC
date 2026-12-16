@@ -38,6 +38,9 @@
 
 test_that("plot functions handle empty networks gracefully", {
     skip_if_not_installed("ggplot2")
+    skip_if_not_installed("ggraph")
+    skip_if_not_installed("igraph")
+    skip_if_not_installed("tidygraph")
     library(S4Vectors)
 
     net <- new("CelltypeNetworkResult",
