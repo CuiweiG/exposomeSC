@@ -399,7 +399,7 @@ to `n_donors`.
 ``` r
 
 sessionInfo()
-#> R Under development (unstable) (2026-11-25 r90991)
+#> R Under development (unstable) (2026-12-15 r91103)
 #> Platform: x86_64-pc-linux-gnu
 #> Running under: Ubuntu 26.04.1 LTS
 #> 
@@ -422,44 +422,44 @@ sessionInfo()
 #> 
 #> other attached packages:
 #>  [1] SingleCellExperiment_1.36.0 SummarizedExperiment_1.44.0
-#>  [3] Biobase_2.74.0              GenomicRanges_1.66.0       
+#>  [3] Biobase_2.74.1              GenomicRanges_1.66.0       
 #>  [5] Seqinfo_1.4.0               IRanges_2.48.0             
-#>  [7] S4Vectors_0.52.0            BiocGenerics_0.60.0        
+#>  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        
 #>  [9] generics_0.1.4              MatrixGenerics_1.26.0      
-#> [11] matrixStats_1.5.0           exposomeSC_0.99.4          
+#> [11] matrixStats_1.6.0           exposomeSC_0.99.4          
 #> [13] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] Rdpack_2.6.6             bitops_1.1-0             rlang_1.3.0             
 #>  [4] magrittr_2.0.5           otel_0.3.0               compiler_4.7.0          
-#>  [7] systemfonts_1.3.4        vctrs_0.7.3              reshape2_1.4.5          
+#>  [7] systemfonts_1.3.6        vctrs_0.7.4              reshape2_1.4.5          
 #> [10] stringr_1.6.0            pkgconfig_2.0.3          fastmap_1.2.0           
-#> [13] backports_1.5.1          XVector_0.54.0           caTools_1.18.4          
-#> [16] rmarkdown_2.32           nloptr_2.2.1             ragg_1.5.2              
-#> [19] purrr_1.2.2              xfun_0.62                cachem_1.1.0            
-#> [22] beachmat_2.30.0          jsonlite_2.0.0           EnvStats_3.1.0          
-#> [25] remaCor_0.0.20           DelayedArray_0.40.0      BiocParallel_1.48.0     
+#> [13] backports_1.5.1          XVector_0.54.0           caTools_1.18.5          
+#> [16] rmarkdown_2.32           nloptr_2.2.1             ragg_1.6.0              
+#> [19] purrr_1.3.0              xfun_0.64                cachem_1.1.0            
+#> [22] beachmat_2.30.0          jsonlite_2.0.0           EnvStats_4.0.1          
+#> [25] remaCor_0.0.20           DelayedArray_0.40.0      BiocParallel_1.48.0.1   
 #> [28] broom_1.0.13             parallel_4.7.0           R6_2.6.1                
 #> [31] stringi_1.8.9            bslib_0.12.0             RColorBrewer_1.1-3      
 #> [34] limma_4.0.0              boot_1.3-32              jquerylib_0.1.4         
 #> [37] numDeriv_2016.8-1.1      Rcpp_1.1.2               bookdown_0.48           
-#> [40] iterators_1.0.14         knitr_1.52               Matrix_1.7-6            
+#> [40] iterators_1.0.14         knitr_1.52               Matrix_1.7-7            
 #> [43] splines_4.7.0            tidyselect_1.2.1         abind_1.4-8             
 #> [46] yaml_2.3.12              gplots_3.3.0             codetools_0.2-20        
 #> [49] plyr_1.8.9               lattice_0.23-1           tibble_3.3.1            
-#> [52] lmerTest_3.2-1           S7_1.0.0                 evaluate_1.0.5          
+#> [52] lmerTest_3.2-1           S7_1.0.1                 evaluate_1.0.5          
 #> [55] desc_1.4.3               pillar_1.11.1            BiocManager_1.30.27     
-#> [58] KernSmooth_2.23-27       reformulas_0.4.4         ggplot2_4.0.4           
+#> [58] KernSmooth_2.23-27       reformulas_0.4.4         ggplot2_4.0.5           
 #> [61] scales_1.4.0             aod_1.3.3                scrapper_1.8.0          
 #> [64] minqa_1.2.8              gtools_3.9.5             RhpcBLASctl_0.23-42     
 #> [67] glue_1.8.1               tools_4.7.0              fANCOVA_0.6-1           
 #> [70] variancePartition_1.44.0 BiocNeighbors_2.8.0      lme4_2.1-0              
 #> [73] fs_2.1.0                 mvtnorm_1.5-0            grid_4.7.0              
 #> [76] tidyr_1.3.2              rbibutils_2.4.1          edgeR_5.0.0             
-#> [79] nlme_3.1-172             cli_3.6.6                textshaping_1.1.0       
-#> [82] S4Arrays_1.14.0          dplyr_1.2.1              corpcor_1.6.10          
+#> [79] nlme_3.1-173             cli_3.6.6                textshaping_1.1.0       
+#> [82] S4Arrays_1.14.1          dplyr_1.2.1              corpcor_1.6.10          
 #> [85] gtable_0.3.6             sass_0.5.0               digest_0.6.39           
-#> [88] SparseArray_1.13.5       pbkrtest_0.5.5           farver_2.1.2            
+#> [88] SparseArray_1.14.0       pbkrtest_0.5.5           farver_2.1.2            
 #> [91] htmltools_0.5.9          pkgdown_2.2.1            lifecycle_1.0.5         
-#> [94] statmod_1.5.2            MASS_7.3-66
+#> [94] statmod_1.5.3            MASS_7.3-66
 ```

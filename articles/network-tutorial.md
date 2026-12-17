@@ -490,7 +490,7 @@ many that 43 donors are compatible with.
 ``` r
 
 sessionInfo()
-#> R Under development (unstable) (2026-11-25 r90991)
+#> R Under development (unstable) (2026-12-15 r91103)
 #> Platform: x86_64-pc-linux-gnu
 #> Running under: Ubuntu 26.04.1 LTS
 #> 
@@ -513,40 +513,40 @@ sessionInfo()
 #> 
 #> other attached packages:
 #>  [1] SingleCellExperiment_1.36.0 SummarizedExperiment_1.44.0
-#>  [3] Biobase_2.74.0              GenomicRanges_1.66.0       
+#>  [3] Biobase_2.74.1              GenomicRanges_1.66.0       
 #>  [5] Seqinfo_1.4.0               IRanges_2.48.0             
-#>  [7] S4Vectors_0.52.0            BiocGenerics_0.60.0        
+#>  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        
 #>  [9] generics_0.1.4              MatrixGenerics_1.26.0      
-#> [11] matrixStats_1.5.0           exposomeSC_0.99.4          
+#> [11] matrixStats_1.6.0           exposomeSC_0.99.4          
 #> [13] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] tidyselect_1.2.1    viridisLite_0.4.3   dplyr_1.2.1        
-#>  [4] farver_2.1.2        viridis_0.6.5       S7_1.0.0           
-#>  [7] ggraph_2.2.2        fastmap_1.2.0       tweenr_2.0.3       
-#> [10] scrapper_1.8.0      coglasso_1.1.1      digest_0.6.39      
-#> [13] lifecycle_1.0.5     magrittr_2.0.5      compiler_4.7.0     
-#> [16] rlang_1.3.0         sass_0.5.0          tools_4.7.0        
-#> [19] igraph_2.3.4        yaml_2.3.12         knitr_1.52         
-#> [22] labeling_0.4.3      S4Arrays_1.14.0     graphlayouts_1.2.5 
-#> [25] DelayedArray_0.40.0 RColorBrewer_1.1-3  abind_1.4-8        
-#> [28] BiocParallel_1.48.0 withr_3.0.3         purrr_1.2.2        
-#> [31] desc_1.4.3          grid_4.7.0          polyclip_1.10-7    
-#> [34] beachmat_2.30.0     ggplot2_4.0.4       scales_1.4.0       
-#> [37] MASS_7.3-66         cli_3.6.6           rmarkdown_2.32     
-#> [40] ragg_1.5.2          otel_0.3.0          cachem_1.1.0       
-#> [43] ggforce_0.6.0       parallel_4.7.0      BiocManager_1.30.27
-#> [46] XVector_0.54.0      vctrs_0.7.3         Matrix_1.7-6       
-#> [49] jsonlite_2.0.0      bookdown_0.48       glasso_1.11        
-#> [52] BiocNeighbors_2.8.0 ggrepel_0.9.8       systemfonts_1.3.4  
-#> [55] locfit_1.5-9.12     jquerylib_0.1.4     tidyr_1.3.2        
-#> [58] glue_1.8.1          pkgdown_2.2.1       codetools_0.2-20   
-#> [61] gtable_0.3.6        tibble_3.3.1        pillar_1.11.1      
-#> [64] htmltools_0.5.9     R6_2.6.1            textshaping_1.1.0  
-#> [67] tidygraph_1.3.1     evaluate_1.0.5      lattice_0.23-1     
-#> [70] memoise_2.0.1       bslib_0.12.0        Rcpp_1.1.2         
-#> [73] gridExtra_2.3.1     SparseArray_1.13.5  DESeq2_1.54.0      
-#> [76] xfun_0.62           fs_2.1.0            pkgconfig_2.0.3
+#>  [1] tidyselect_1.2.1      viridisLite_0.4.3     dplyr_1.2.1          
+#>  [4] farver_2.1.2          viridis_0.6.5         S7_1.0.1             
+#>  [7] ggraph_2.2.2          fastmap_1.2.0         tweenr_2.0.3         
+#> [10] scrapper_1.8.0        coglasso_1.1.1        digest_0.6.39        
+#> [13] lifecycle_1.0.5       magrittr_2.0.5        compiler_4.7.0       
+#> [16] rlang_1.3.0           sass_0.5.0            tools_4.7.0          
+#> [19] igraph_2.3.4          yaml_2.3.12           knitr_1.52           
+#> [22] labeling_0.4.3        S4Arrays_1.14.1       graphlayouts_1.3.1   
+#> [25] DelayedArray_0.40.0   RColorBrewer_1.1-3    abind_1.4-8          
+#> [28] BiocParallel_1.48.0.1 withr_3.0.3           purrr_1.3.0          
+#> [31] desc_1.4.3            grid_4.7.0            polyclip_1.10-7      
+#> [34] beachmat_2.30.0       ggplot2_4.0.5         scales_1.4.0         
+#> [37] MASS_7.3-66           cli_3.6.6             rmarkdown_2.32       
+#> [40] ragg_1.6.0            otel_0.3.0            cachem_1.1.0         
+#> [43] ggforce_0.6.0         parallel_4.7.0        BiocManager_1.30.27  
+#> [46] XVector_0.54.0        vctrs_0.7.4           Matrix_1.7-7         
+#> [49] jsonlite_2.0.0        bookdown_0.48         glasso_1.11          
+#> [52] BiocNeighbors_2.8.0   ggrepel_0.9.8         systemfonts_1.3.6    
+#> [55] locfit_1.5-9.12       jquerylib_0.1.4       tidyr_1.3.2          
+#> [58] glue_1.8.1            pkgdown_2.2.1         codetools_0.2-20     
+#> [61] gtable_0.3.6          tibble_3.3.1          pillar_1.11.1        
+#> [64] htmltools_0.5.9       R6_2.6.1              textshaping_1.1.0    
+#> [67] tidygraph_1.3.1       evaluate_1.0.5        lattice_0.23-1       
+#> [70] memoise_2.0.1         bslib_0.12.0          Rcpp_1.1.2           
+#> [73] gridExtra_2.3.1       SparseArray_1.14.0    DESeq2_1.54.1        
+#> [76] xfun_0.64             fs_2.1.0              pkgconfig_2.0.3
 ```
 
 ## References
