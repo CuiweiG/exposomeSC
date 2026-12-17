@@ -2,31 +2,35 @@
 #' Single-Cell RNA-seq
 #'
 #' Tests donor-level exposures for association with gene expression
-#' within cell types, with the donor as the unit of inference. Results are
+#' within cell types, one exposure at a time, with the donor as the unit of
+#' inference: pseudobulk differential expression of a donor-level exposure,
+#' per cell type, in multi-donor single-cell RNA-seq. Results are
 #' associations; the package does not identify causal effects.
 #'
 #' @section Core analysis:
 #' \describe{
 #'   \item{\code{\link{build_scee}}}{Build a
 #'     SingleCellExposomeExperiment from SCE + exposure matrix}
-#'   \item{\code{\link{run_sc_exwas}}}{Cell-type-specific ExWAS
-#'     via pseudobulk (edgeR, DESeq2 or voom-dream backend)}
+#'   \item{\code{\link{run_sc_exwas}}}{Pseudobulk test of one exposure in
+#'     each cell type (edgeR backend; DESeq2, or limma-voom with fixed
+#'     effects only, instead)}
 #'   \item{\code{\link{run_sc_exwas_pb_offset}}}{Negative binomial model
 #'     of the pseudobulk counts with a donor offset}
 #'   \item{\code{\link{run_sc_exwas_glmm}}}{Mixed model of the cells with
 #'     donor random effects, linear by default}
-#'   \item{\code{\link{run_multi_exwas}}}{Batch ExWAS across
-#'     multiple exposures with global FDR}
+#'   \item{\code{\link{run_multi_exwas}}}{Several exposures tested in
+#'     turn, with one adjustment across all of them}
 #'   \item{\code{\link{donor_pseudobulk}}}{Donor pseudobulk counts per
 #'     cell type as SummarizedExperiment objects}
 #' }
 #'
 #' @section Dose-response and mixtures:
 #' \describe{
-#'   \item{\code{\link{run_dose_response}}}{Polynomial
-#'     dose-response (AIC selection)}
-#'   \item{\code{\link{run_dose_response_gam}}}{GAM
-#'     dose-response via mgcv}
+#'   \item{\code{\link{run_dose_response}}}{Polynomial fits of
+#'     expression on one exposure, optionally with covariates, and an
+#'     F-test of departure from linearity}
+#'   \item{\code{\link{run_dose_response_gam}}}{Smooth (GAM) fits of
+#'     expression on one exposure via mgcv, optionally with covariates}
 #'   \item{\code{\link{run_sc_mixture}}}{Quantile-scored
 #'     mixture screening}
 #'   \item{\code{\link{run_mixture_qgcomp}}}{Quantile g-computation
@@ -47,8 +51,8 @@
 #'     fgsea}
 #'   \item{\code{\link{run_meta_exwas}}}{Cross-cohort
 #'     meta-analysis (fixed/random effects)}
-#'   \item{\code{\link{estimate_power}}}{Power/sample size
-#'     calculator}
+#'   \item{\code{\link{estimate_power}}}{Approximate power for a range of
+#'     donor numbers (normal approximation with a known dispersion)}
 #' }
 #'
 #' @section Composition:
@@ -89,6 +93,11 @@
 #' Aitchison J (1986). \emph{The Statistical Analysis of
 #' Compositional Data}. Chapman and Hall.
 #'
+#' @concept pseudobulk
+#' @concept differential expression
+#' @concept exposome
+#' @concept ExWAS
+#' @concept cell type
 #' @docType package
 #' @name exposomeSC-package
 #' @aliases exposomeSC

@@ -11,8 +11,9 @@ NULL
 #' exposome data
 #'
 #' Extends \code{\link[SingleCellExperiment]{SingleCellExperiment}} with
-#' sample-level environmental exposure measurements. This enables
-#' cell-type-specific exposome-wide association studies (sc-ExWAS).
+#' sample-level environmental exposure measurements, so that each exposure
+#' can be tested for association with gene expression within cell types,
+#' one exposure at a time, with the donor as the unit of inference.
 #'
 #' The donor of each cell is read from one column of \code{colData}, whose
 #' name is stored in the object (see \code{\link{sampleColumn}}). The
@@ -56,7 +57,7 @@ NULL
 #'
 #' @section Data hierarchy:
 #' \preformatted{
-#' Donor (n=50-1000)
+#' Donor
 #'   |-- Exposures (PM2.5, Pb, BPA, ...)   <- sample level
 #'   +-- Cells x Genes matrix
 #'       |-- T cells (1000 cells)
@@ -68,6 +69,11 @@ NULL
 #' van der Wijst MGP et al. (2020). The single-cell eQTLGen
 #' consortium. \emph{eLife} 9:e52155. \doi{10.7554/eLife.52155}
 #'
+#' @concept pseudobulk
+#' @concept differential expression
+#' @concept exposome
+#' @concept ExWAS
+#' @concept cell type
 #' @name SingleCellExposomeExperiment-class
 #' @exportClass SingleCellExposomeExperiment
 #' @examples

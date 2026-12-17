@@ -3,7 +3,7 @@
 \name{run_sc_exwas}
 \alias{run_sc_exwas}
 \alias{run_sc_exwas,SingleCellExposomeExperiment-method}
-\title{Run cell-type-specific ExWAS}
+\title{Pseudobulk test of one exposure in each cell type}
 \usage{
 run_sc_exwas(x, ...)
 
@@ -25,13 +25,16 @@ run_sc_exwas(x, ...)
   filter_min_donors = 5L,
   test_features = NULL,
   robust = TRUE,
+  on_error = c("stop", "skip"),
   ...
 )
 }
 \arguments{
 \item{x}{A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers.}
 
 \item{...}{Must be empty. Any further argument is an error, so that a
 misspelled argument name cannot silently change the analysis.}
@@ -73,14 +76,17 @@ genes without any count in the donors analysed for it.}
 \code{"voom_dream"} uses variancePartition's
 \code{voomWithDreamWeights()} and \code{dream()} with precision
 weights from the mean-variance trend (Hoffman and Roussos 2021).
-Pseudobulk data have one observation per donor and the model has no
-random effects, so \code{dream()} fits it with limma and the
-moderated t statistic uses the residual degrees of freedom. This
-backend does not use the \pkg{dreamlet} package.}
+It fits fixed effects only: pseudobulk data have one observation per
+donor and the model has no random effects, so \code{dream()} fits it
+with limma and the moderated t statistic uses the residual degrees of
+freedom. This backend does not use the \pkg{dreamlet} package.
+Standard errors, and so confidence intervals and
+\code{\link{run_meta_exwas}}, need \code{"voom_dream"} or
+\code{"DESeq2"}: the edgeR backend reports \code{se} as \code{NA}.}
 
 \item{min_group_donors}{Integer. For a binary exposure, minimum complete
-donors required in each group for the edgeR backend, at least 2.
-Default 5.}
+donors required in each group, at least 2, for every backend. A cell
+type with fewer is skipped with a warning. Default 5.}
 
 \item{filter_min_count}{Numeric. Minimum count passed to
 \code{edgeR::filterByExpr} when \code{filter_method = "filterByExpr"}.}
@@ -111,6 +117,13 @@ backend; other backends fail explicitly rather than ignoring it.}
 \item{robust}{Logical. For the edgeR backend, moderate the
 quasi-likelihood dispersions with robust empirical Bayes
 (\code{glmQLFit(robust = TRUE)}). Default \code{TRUE}.}
+
+\item{on_error}{Character. What to do when the backend stops with an error
+while it fits a cell type. \code{"stop"} (default) stops the call with
+an error that names the cell type and gives the backend's message.
+\code{"skip"} leaves the cell type out with a warning and records it in
+\code{metadata(result)$failed_celltypes}; \code{padj_global} then covers
+the fitted cell types only (see Details).}
 }
 \value{
 A \code{DataFrame} with one row per tested gene and cell type and
@@ -136,30 +149,37 @@ A \code{DataFrame} with one row per tested gene and cell type and
   root of the QL F statistic; DESeq2 reports its coefficient standard error
   and Wald statistic; voom-dream reports the moderated standard error
   (\code{|log2FC / t|}) and the moderated t statistic.
-  \code{metadata(result)$parameters} records the settings, the backend and
-  its package version, \code{se_method} and \code{statistic_type};
+  \code{metadata(result)$parameters} records the settings, the backend,
+  package versions (\code{backend_version}: those of edgeR and limma for
+  every backend, with that of DESeq2 or variancePartition when that
+  backend runs), \code{se_method} and \code{statistic_type};
   \code{metadata(result)$diagnostics} holds, for each fitted cell type,
-  the donors used, the numbers of genes before and after filtering and the
-  design columns; for the edgeR backend also \code{dropped_design_columns},
-  the covariate columns left out of the design as collinear (each is also
-  reported in a warning), and \code{residual_df}, the smallest adjusted
-  residual degrees of freedom over the fitted genes
-  (\code{df.residual.adj}).
+  the donors used, the numbers of genes before and after filtering, the
+  design columns and \code{dropped_design_columns}, the covariate columns
+  left out of the design as collinear (each is also reported in a
+  warning); for the edgeR backend also \code{residual_df}, the smallest
+  adjusted residual degrees of freedom over the fitted genes
+  (\code{df.residual.adj}). When \code{on_error = "skip"} has left out
+  cell types, \code{metadata(result)$failed_celltypes} is a character
+  vector of the backend's error messages, named by those cell types; the
+  element is absent when the backend failed for none.
 }
 \description{
-Performs pseudobulk differential expression analysis with
-a continuous exposure variable as covariate. Aggregates
+Performs pseudobulk differential expression analysis of one donor-level
+exposure, continuous or binary, in each cell type. Aggregates
 counts within each donor-celltype stratum to avoid
 pseudoreplication, then uses an empirical-Bayes pseudobulk model for
-inference.
+inference. \code{\link{run_multi_exwas}} tests several exposures in turn.
 }
 \details{
 The pseudobulk approach aggregates single-cell counts
 within each (donor x cell type) stratum, creating one
-observation per donor per cell type. This correctly
-treats cells from the same donor as non-independent,
-avoiding the inflated Type I error rates that plague
-cell-level analyses (Squair et al. 2021, \emph{Nat Commun}).
+observation per donor per cell type. This treats cells from the same
+donor as non-independent and removes the pseudoreplication that inflates
+the Type I error rate of cell-level tests (Squair et al. 2021,
+\emph{Nat Commun}). It does not by itself guarantee the error rate of the
+donor-level tests, which rests on the model that the backend fits (see
+below).
 The pseudobulk counts that enter the models are available as
 \code{SummarizedExperiment} objects from \code{\link{donor_pseudobulk}}.
 
@@ -169,10 +189,13 @@ model, \code{glmQLFit(legacy = FALSE)}, which sets the negative-binomial
 dispersion internally from the most highly expressed genes and moderates
 the quasi-likelihood dispersions by empirical Bayes; the exposure
 coefficient is tested with a quasi-likelihood F-test (Chen et al. 2025).
-No separate \code{estimateDisp()} step is run: from edgeR 4.10.0 the
-method gives the same result whether or not the data hold such estimates,
-whereas earlier edgeR 4.x releases did not. The edgeR version and
-\code{legacy = FALSE} are recorded in \code{metadata(result)$parameters}.
+No separate \code{estimateDisp()} step is run. From edgeR 4.10.0 the
+method no longer takes the negative-binomial dispersion from estimates
+stored in the data, but it does use the average log-CPM stored there,
+which \code{estimateDisp()} recomputes with its common dispersion; a fit
+after \code{estimateDisp()} therefore differs slightly from this one. The
+edgeR version and \code{legacy = FALSE} are recorded in
+\code{metadata(result)$parameters}.
 Complete-transcriptome library sizes are retained when expression
 filtering or \code{test_features} restricts the reported hypothesis
 family.
@@ -191,20 +214,22 @@ donor and cell type are summed with
 \code{scrapper::aggregateAcrossCells()}, and the models are fitted by
 \pkg{edgeR}, \pkg{DESeq2} or \pkg{variancePartition} and \pkg{limma}.
 Four choices are made by \pkg{exposomeSC} itself, on purpose, because
-they define the hypotheses of an exposome-wide study:
+they define which hypotheses are tested:
 \enumerate{
   \item The exposure is a donor-level variable from
     \code{exposureData(x)}, continuous or binary, and enters the design
     matrix together with the covariates; cells are never grouped by
     exposure.
-  \item Gene filtering does not use the exposure. The default edgeR rule
-    (\code{filter_method = "fixed_support"}) keeps genes with at least
-    \code{filter_min_cpm} CPM in \code{filter_min_donors} donors, and the
-    DESeq2 and voom-dream backends keep genes detected in at least 20\%
-    of donors (and in at least two); which genes are tested therefore
-    does not depend on the exposure values. By contrast,
-    \code{scran::pseudoBulkDGE()}, for example, filters each label with
-    \code{edgeR::filterByExpr()} using the design matrix.
+  \item With the default rules, gene filtering does not use the exposure.
+    The default edgeR rule (\code{filter_method = "fixed_support"}) keeps
+    genes with at least \code{filter_min_cpm} CPM in
+    \code{filter_min_donors} donors, and the DESeq2 and voom-dream
+    backends keep genes detected in at least 20\% of donors (and in at
+    least two); which genes are tested then does not depend on the
+    exposure values. With \code{filter_method = "filterByExpr"} the edgeR
+    backend calls \code{edgeR::filterByExpr()} with the design matrix, as
+    \code{scran::pseudoBulkDGE()} does for each label, so the exposure
+    enters the filter through the design.
   \item In the edgeR backend the library sizes are the column sums of the
     complete pseudobulk transcriptome, computed before filtering, and are
     kept when filtering or \code{test_features} reduces the tested genes.
@@ -214,6 +239,57 @@ they define the hypotheses of an exposome-wide study:
     across all tested gene-by-cell-type hypotheses, next to the
     within-cell-type \code{padj}.
 }
+
+\strong{Cell types left out and the family of \code{padj_global}.}
+\code{padj_global} adjusts over the tests of the cell types that were
+fitted, and \code{metadata(result)$diagnostics} has one entry for each of
+them. A cell type that does not meet one of the requirements below is
+skipped with a warning that gives the reason, and adds no tests to
+\code{padj_global}. Each requirement is checked for a cell type before
+that cell type's own model is fitted, so the models of earlier cell
+types have already run: at least \code{min_donors} donors with
+\code{min_cells} cells and
+complete exposure and covariate values, \code{min_group_donors} donors in
+each group of a binary exposure, an exposure that varies among the
+donors, and at least one gene that passes the expression filter. Every
+backend makes these checks in the same way. A covariate column that is
+collinear with the exposure and the other covariates in a cell type is
+dropped from that cell type's design, with a warning, and the test is not
+adjusted for it. The edgeR backend also requires more than two residual
+degrees of freedom; the DESeq2 and voom-dream backends do not make this
+check, and for them a design with as many donors as coefficients is an
+error of the backend.
+
+An error of the backend while it fits a cell type is not such a
+requirement, and by default it stops the call, as a failed exposure stops
+\code{\link{run_multi_exwas}}: without the cell type, \code{padj_global}
+would adjust over a smaller family than the one the call asked for. With
+\code{on_error = "skip"} the cell type is left out with a warning,
+\code{padj_global} covers the fitted cell types only, and
+\code{metadata(result)$failed_celltypes} lists the cell types left out
+with the backend's messages.
+
+\strong{What the p-values and their adjustments assume.} The p-values are
+those of the backend's model of the donor pseudobulk counts, with its
+empirical-Bayes moderation. They rest on that model's distributional
+assumptions, most of all when donors are few and for the smallest
+p-values, which are the ones an adjustment over many thousands of tests
+reads. \code{padj} and \code{padj_global} are Benjamini-Hochberg
+adjustments of these p-values. Each is guaranteed to keep the expected
+share of false calls in its family at or below the threshold when the
+p-values of the tests without an effect are valid down to the levels that
+it compares them with, the smallest of which is the threshold divided by
+the number of tests in the family, and when their dependence is of a kind
+that the procedure allows; nothing in the result shows that this holds for
+a given data set.
+\code{padj} makes each cell type a family of its own, so the lists of
+several cell types read together are several families. Both adjustments
+count tests, one for each gene and cell type: a list of the genes called
+in any cell type is another family, and the share of false genes in it
+can be larger than the share of false calls. The vignette
+\code{vignette("permutation-and-power", package = "exposomeSC")} fits an
+analysis again after permuting the exposure among the donors, within the
+strata that the model adjusts for.
 }
 \examples{
 library(SingleCellExperiment)
@@ -255,3 +331,8 @@ variation in complex gene expression studies. \emph{BMC Bioinformatics}
 \code{\link{donor_pseudobulk}} for the pseudobulk counts,
   \code{\link{run_multi_exwas}} for several exposures.
 }
+\concept{ExWAS}
+\concept{cell type}
+\concept{differential expression}
+\concept{exposome}
+\concept{pseudobulk}

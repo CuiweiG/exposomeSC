@@ -18,7 +18,9 @@ run_sc_exwas_glmm(
 \arguments{
 \item{x}{A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers.}
 
 \item{exposure}{Character; a donor-level column of \code{exposureData(x)}.}
 
@@ -114,9 +116,11 @@ exposure slope column per cell type) and tests each cell type's effect by a
 likelihood-ratio test (\code{anova} of the full versus the column-dropped
 model) -- again not a Wald-normal test. This path is markedly more expensive
 (one \code{glmer.nb} refit per cell type per gene); for count data prefer the
-donor-level \code{\link{run_sc_exwas_pb_offset}}, which is calibration-
-equivalent and far faster (Lee & Han 2024). The \code{ddf} argument is
-ignored for \code{family = "nbinom"}.
+donor-level \code{\link{run_sc_exwas_pb_offset}}, which is far faster;
+Lee and Han (2024) report that pseudobulk models with proper offsets have
+the same statistical properties as such mixed models in single-cell
+case-control studies. The \code{ddf} argument is ignored for
+\code{family = "nbinom"}.
 
 \strong{Missing values.} The cells of a donor whose exposure or a
 covariate is missing, and cells without a cell-type label, are left out,
@@ -124,10 +128,10 @@ with a message, before either family is fitted, so that the full and
 reduced models of a likelihood-ratio test use the same cells.
 }
 \note{
-Calibrate against a donor-permutation null, with the exposure permuted
-  across donors, before quoting any type-I rate;
-  Satterthwaite/KR control the finite-sample error only under the working
-  model, so the empirical check is the headline.
+Before quoting any type-I rate, calibrate against fits with the
+  exposure permuted among the donors, within any study or batch that the
+  model adjusts for; Satterthwaite/KR control the finite-sample error only
+  under the working model, so the empirical check is the headline.
 }
 \examples{
 donor_ids <- paste0("D", seq_len(10L))

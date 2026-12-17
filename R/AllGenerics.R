@@ -212,7 +212,7 @@ setGeneric("celltypeSpecificEdges", function(x)
 setGeneric("comparisonSummary", function(x)
     standardGeneric("comparisonSummary"))
 
-#' Run cell-type-specific ExWAS
+#' Pseudobulk test of one exposure in each cell type
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}}.
 #' @param ... Additional arguments.
 #' @export

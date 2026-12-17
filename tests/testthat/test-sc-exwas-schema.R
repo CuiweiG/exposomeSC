@@ -71,6 +71,8 @@ test_that("DESeq2 backend emits the current result contract", {
         method = "DESeq2",
         min_cells = 5L,
         min_donors = 6L,
+        ## four donors in each group
+        min_group_donors = 4L,
         filter_genes = FALSE
     ))
     expect_gt(nrow(result), 0L)
@@ -94,6 +96,8 @@ test_that("voom-dream backend emits the current result contract", {
         method = "voom_dream",
         min_cells = 5L,
         min_donors = 6L,
+        ## four donors in each group
+        min_group_donors = 4L,
         filter_genes = FALSE
     ))
     expect_gt(nrow(result), 0L)
@@ -285,6 +289,44 @@ test_that("all backends share one result schema", {
     }
     ## the three backends test the same genes on these data
     expect_setequal(results$DESeq2$gene, results$voom_dream$gene)
+})
+
+test_that("parameters record the version of each package a backend calls", {
+    skip_if_not_installed("DESeq2")
+    skip_if_not_installed("variancePartition")
+    scee <- .make_backend_schema_scee()
+    versions <- function(packages) {
+        stats::setNames(vapply(packages, function(package) {
+            as.character(utils::packageVersion(package))
+        }, character(1)), packages)
+    }
+    expected <- list(
+        edgeR = versions(c("edgeR", "limma")),
+        DESeq2 = versions(c("DESeq2", "edgeR", "limma")),
+        voom_dream = versions(c("variancePartition", "edgeR", "limma"))
+    )
+    for (method in names(expected)) {
+        result <- suppressWarnings(run_sc_exwas(
+            scee,
+            exposure = "smoking",
+            celltype_col = "cell_type",
+            method = method,
+            min_cells = 5L,
+            min_donors = 6L,
+            min_group_donors = 4L,
+            filter_min_donors = 4L,
+            filter_genes = FALSE
+        ))
+        parameters <- S4Vectors::metadata(result)$parameters
+        expect_identical(parameters$backend_version, expected[[method]])
+    }
+    ## the edgeR backend keeps its own record of the edgeR version
+    expect_identical(parameters$method, "voom_dream")
+    edger <- suppressWarnings(run_sc_exwas(scee, exposure = "smoking",
+        min_cells = 5L, min_donors = 6L, min_group_donors = 4L,
+        filter_min_donors = 4L, filter_genes = FALSE))
+    expect_identical(S4Vectors::metadata(edger)$parameters$edger_version,
+        as.character(utils::packageVersion("edgeR")))
 })
 
 test_that("no backend tests a gene without any count", {

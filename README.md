@@ -2,8 +2,8 @@
 
 # exposomeSC
 
-*Study-aware, cell-type-resolved exposure association for population
-single-cell transcriptomes*
+*Pseudobulk differential expression of a donor-level exposure, per cell
+type, in multi-donor single-cell RNA-seq*
 
 [![Bioconductor devel](https://img.shields.io/badge/Bioconductor-devel-blue.svg)](https://bioconductor.org/packages/devel/bioc/html/exposomeSC.html)
 [![DOI](https://img.shields.io/badge/DOI-10.18129%2FB9.bioc.exposomeSC-blue.svg)](https://doi.org/10.18129/B9.bioc.exposomeSC)
@@ -13,30 +13,58 @@ single-cell transcriptomes*
 
 ## What it does
 
-`exposomeSC` tests donor-level exposures against gene expression within a cell
-type, for single-cell RNA-seq cohorts in which each donor contributes many
+`exposomeSC` tests a donor-level exposure, such as smoking status or the
+plasma level of a compound, for association with gene expression within each
+cell type of a single-cell RNA-seq cohort in which each donor contributes many
 cells. The exposure is a property of the donor, so cells from one donor are
 measurements of the same unit rather than independent replicates. The package
-therefore aggregates raw counts by donor and cell type and fits a robust edgeR
-quasi-likelihood model per cell type, with the donor as the unit of inference.
+therefore sums the raw counts of each donor and cell type and fits one model
+per cell type, by default a robust edgeR quasi-likelihood model, with the
+donor as the unit of inference. It tests one exposure at a time;
+`run_multi_exwas()` tests several in turn and adjusts across all of them.
+
+It is written for an environmental-health or exposome analyst, or a
+single-cell analyst given a table of donor exposures, who has an annotated
+`SingleCellExperiment` with raw counts and asks which genes, in which cell
+types, vary with an exposure after adjustment for a few covariates.
+
+The current code has three design limits:
+
+- exposures and covariates are columns of one numeric donor-by-variable
+  matrix, so a factor with more than two levels has to be coded as numeric
+  columns;
+- each donor contributes one sample; repeated samples of a donor are not
+  modelled;
+- the pseudobulk models have fixed effects only: the voom-dream backend fits
+  no random effect, so a batch or site enters as fixed covariate columns
+  (the cell-level model of `run_sc_exwas_glmm()` has random intercepts for
+  the donor and for the donor within a cell type only).
+
+Standard errors, and so confidence intervals and `run_meta_exwas()`, need
+`method = "voom_dream"` or `method = "DESeq2"`; the default edgeR backend
+reports `se` as `NA`.
+
+### When another tool fits better
+
+- dreamlet, for repeated measures, batch or site random effects or
+  multi-level factors: it fits precision-weighted linear mixed models to
+  pseudobulk counts.
+- muscat, for comparisons between groups or conditions: `pbDS()` runs edgeR,
+  DESeq2 or limma per cluster with a design and a coefficient or contrast.
+- `scran::pseudoBulkDGE()`, for an analysis inside the multi-sample workflow
+  of *Orchestrating Single-Cell Analysis with Bioconductor*: it fits edgeR or
+  voom per label with a formula design.
+- crumblr or `speckle::propeller()`, for differences in cell-type composition
+  rather than expression.
+- rexposome or `tidyexposomics`, for exposome studies without single-cell data:
+  they test exposures against health outcomes (rexposome) or omics data in a
+  `MultiAssayExperiment` (`tidyexposomics`).
 
 The case study the package was built around is smoking in the integrated
-Human Lung Cell Atlas, and a small part of those data is shipped with it. This
-README quotes no result; the tables and figures of the vignettes are computed
-from the shipped data when they are built.
-
-## Installation
-
-```r
-# From Bioconductor. Until Bioconductor 3.25 is released, exposomeSC is
-# only in the development version, which needs R-devel:
-if (!require("BiocManager", quietly = TRUE))
-    install.packages("BiocManager")
-BiocManager::install("exposomeSC")
-
-# Development version from GitHub:
-BiocManager::install("CuiweiG/exposomeSC")
-```
+Human Lung Cell Atlas, and a small part of those data is shipped with it. The
+output in the next section is from one run of its code on that part; the
+tables and figures of the vignettes are computed from the shipped data when
+they are built.
 
 ## A first analysis
 
@@ -65,6 +93,45 @@ head(fit[order(fit$pvalue),
          c("gene", "celltype", "log2FC", "statistic", "pvalue", "padj_global")])
 ```
 
+With R 4.6.1, edgeR 4.99.10 and limma 3.99.3, `scee` and the last call
+print:
+
+```text
+class: SingleCellExposomeExperiment
+dim: 20111 352
+metadata(1): source
+assays(1): counts
+rownames(20111): ENSG00000000003 ENSG00000000419 ... ENSG00000283103
+  ENSG00000283125
+rowData names(1): symbol
+colnames(352): TCTTCCTTCAGAGCAG_T101 CTACTATCAACGGGTA_T101 ...
+  CCTCTAGAGCAAGCCA_T90 CCTCATGGTCTACATG_T90
+colData names(4): donor_id cell_type assay hlca_donor_id
+reducedDimNames(0):
+mainExpName: NULL
+altExpNames(0):
+exposureData(12 samples x 4 exposures): smoking, chemistry_v3, age, sex_male
+sampleColumn: donor_id
+
+DataFrame with 6 rows and 6 columns
+             gene              celltype    log2FC statistic      pvalue
+      <character>           <character> <numeric> <numeric>   <numeric>
+1 ENSG00000115590                 Basal   2.96110   6.37915 5.17735e-07
+2 ENSG00000130164 Multiciliated lineage   1.33962   6.01446 1.52521e-06
+3 ENSG00000231683 Multiciliated lineage   2.30558   5.79025 1.98558e-06
+4 ENSG00000138061                 Basal   5.97497   6.43537 2.86266e-06
+5 ENSG00000151338 Multiciliated lineage   2.05317   5.50351 5.04406e-06
+6 ENSG00000148965             Secretory  -3.46544  -5.41085 8.61588e-06
+  padj_global
+    <numeric>
+1   0.0170283
+2   0.0217686
+3   0.0217686
+4   0.0235382
+5   0.0331798
+6   0.0472294
+```
+
 The object was made by `build_scee()`, which checks that every donor in the
 cells has a row in the exposure matrix and that every row belongs to a donor
 with cells; the script that made the file checks that its counts are
@@ -75,6 +142,19 @@ For the default edgeR backend, `se` is `NA` by design: the quasi-likelihood F
 test supplies no coefficient standard error, and `statistic` is the signed
 square root of that F statistic, a ranking quantity rather than a Wald
 statistic.
+
+## Installation
+
+```r
+# From Bioconductor. Until Bioconductor 3.25 is released, exposomeSC is
+# only in the development version, which needs R-devel:
+if (!require("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("exposomeSC")
+
+# Development version from GitHub:
+BiocManager::install("CuiweiG/exposomeSC")
+```
 
 ## What the estimate is
 
@@ -90,9 +170,10 @@ exposure and relative expression *within a cell type*. The workflow:
 6. checks group support, design rank and numerical estimability; and
 7. adjusts across the full feature-by-cell-type hypothesis family.
 
-The functions sum the counts as they are given and do not check that they are
-raw: counts that were normalised or corrected beforehand are summed like any
-others, and the models are then not the ones described here.
+The functions sum the counts as they are given. When the counts assay holds
+values that are not whole numbers, as after normalisation, they warn and give
+the share of such values; counts that were corrected but kept whole are not
+detected. In both cases the models are not the ones described here.
 
 Cell-type composition is a separate relative-composition outcome. It is not an
 offset for the primary expression estimand, and captured cell proportions are
@@ -103,8 +184,8 @@ not absolute tissue abundance.
 | Group | Functions |
 |---|---|
 | Container | `build_scee()`, `as_scee()` (from a rexposome `ExposomeSet`), `seurat_to_exposure()`, `exposure_impute_lod()`; accessors `exposureData()`, `exposureInfo()`, `exposureVariables()`, `sampleColumn()`, `cellSampleMap()` |
-| Primary analysis | `run_sc_exwas()` (edgeR, DESeq2 or voom-dream backends), `donor_pseudobulk()`, `run_sc_exwas_pb_offset()`, `run_multi_exwas()`, `run_sc_exwas_glmm()`, `run_meta_exwas()` |
-| Design | `estimate_power()` |
+| Primary analysis | `run_sc_exwas()` (edgeR backend; DESeq2, or limma-voom with fixed effects only, instead), `donor_pseudobulk()`, `run_sc_exwas_pb_offset()`, `run_multi_exwas()`, `run_sc_exwas_glmm()`, `run_meta_exwas()` |
+| Design | `estimate_power()` (approximate: normal distribution, known dispersion) |
 | Exposure modelling | `run_dose_response()`, `run_dose_response_gam()`, `run_interaction_test()`, `run_mixture_qgcomp()`, `run_sc_mixture()` |
 | Composition | `run_exposure_composition()` |
 | Downstream | `run_gsea()`, `run_cell_coupling()` |

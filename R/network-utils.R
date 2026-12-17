@@ -73,7 +73,7 @@ NULL
     samples <- .cell_samples(x)
 
     ## --- Pseudobulk aggregation ---
-    counts_mat <- assay(x, "counts")
+    counts_mat <- .counts_assay(x)
     pb <- .pseudobulk_aggregate(
         counts_mat, samples, cell_types,
         celltype, min_cells = min_cells)

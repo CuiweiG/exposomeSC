@@ -52,3 +52,8 @@ exp_mat <- matrix(rnorm(12), nrow = 4,
 scee <- build_scee(sce, exp_mat, sample_col = "donor_id")
 scee
 }
+\concept{ExWAS}
+\concept{cell type}
+\concept{differential expression}
+\concept{exposome}
+\concept{pseudobulk}

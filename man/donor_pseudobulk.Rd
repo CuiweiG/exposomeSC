@@ -13,7 +13,8 @@ donor_pseudobulk(
 }
 \arguments{
 \item{x}{A \code{\linkS4class{SingleCellExposomeExperiment}} with a
-\code{"counts"} assay. Each cell's donor is read from the
+\code{"counts"} assay of raw counts; a warning gives the share of its
+entries that are not whole numbers. Each cell's donor is read from the
 \code{colData} column named by \code{\link{sampleColumn}(x)}.}
 
 \item{celltype_col}{Character. Column in \code{colData} containing cell
@@ -84,3 +85,8 @@ with WebAssembly. \emph{Journal of Open Source Software} 8(89):5603.
 \seealso{
 \code{\link{run_sc_exwas}}
 }
+\concept{ExWAS}
+\concept{cell type}
+\concept{differential expression}
+\concept{exposome}
+\concept{pseudobulk}

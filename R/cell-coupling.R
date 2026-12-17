@@ -14,7 +14,10 @@ utils::globalVariables(c("yi", "vi"))
 #' @param x A \code{SingleCellExposomeExperiment} object.
 #'   Each cell's donor is read from the \code{colData} column named by
 #'   \code{\link{sampleColumn}(x)}. Must contain an altExp named
-#'   \code{altexp_name} with cell-level protein counts.
+#'   \code{altexp_name} with cell-level protein counts. The \code{"counts"}
+#'   assay, and that of the altExp, must hold raw counts; a warning gives
+#'   the share of its entries that are not whole numbers, and names the
+#'   altExp when it is about the assay of the altExp.
 #' @param genes Character vector of gene names to test.
 #' @param proteins Character vector of protein names to test
 #'   (must be present in \code{altExp}).
@@ -275,8 +278,10 @@ run_cell_coupling <- function(x,
     ct_donors <- as.character(cd[[sample_col]][ct_idx])
 
     ## Pre-compute library sizes (always controlled)
-    ncount_rna  <- Matrix::colSums(counts(x)[, ct_idx, drop = FALSE])
+    rna_counts <- .counts_assay(x)
+    ncount_rna  <- Matrix::colSums(rna_counts[, ct_idx, drop = FALSE])
     prot_counts <- assay(prot_se, "counts")
+    .check_count_values(prot_counts, "counts", altexp_name)
     ncount_prot <- Matrix::colSums(prot_counts[, ct_idx, drop = FALSE])
 
     ## Pre-extract confounder data for cell type
@@ -356,7 +361,7 @@ run_cell_coupling <- function(x,
 
     for (gene in genes) {
         gene_row <- match(gene, rownames(x))
-        rna_all <- counts(x)[gene_row, ct_idx]
+        rna_all <- rna_counts[gene_row, ct_idx]
         if (is(rna_all, "sparseVector"))
             rna_all <- as.numeric(rna_all)
 

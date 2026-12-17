@@ -70,8 +70,9 @@ The subsetting method returns a valid
 }
 \description{
 Extends \code{\link[SingleCellExperiment]{SingleCellExperiment}} with
-sample-level environmental exposure measurements. This enables
-cell-type-specific exposome-wide association studies (sc-ExWAS).
+sample-level environmental exposure measurements, so that each exposure
+can be tested for association with gene expression within cell types,
+one exposure at a time, with the donor as the unit of inference.
 }
 \details{
 The donor of each cell is read from one column of \code{colData}, whose
@@ -105,7 +106,7 @@ holding each cell's sample (donor) identifier.}
 \section{Data hierarchy}{
 
 \preformatted{
-Donor (n=50-1000)
+Donor
   |-- Exposures (PM2.5, Pb, BPA, ...)   <- sample level
   +-- Cells x Genes matrix
       |-- T cells (1000 cells)
@@ -121,3 +122,8 @@ showClass("SingleCellExposomeExperiment")
 van der Wijst MGP et al. (2020). The single-cell eQTLGen
 consortium. \emph{eLife} 9:e52155. \doi{10.7554/eLife.52155}
 }
+\concept{ExWAS}
+\concept{cell type}
+\concept{differential expression}
+\concept{exposome}
+\concept{pseudobulk}

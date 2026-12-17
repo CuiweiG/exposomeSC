@@ -15,7 +15,8 @@ NULL
 #' Bioconductor tools, inspected, or plotted.
 #'
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}} with a
-#'   \code{"counts"} assay. Each cell's donor is read from the
+#'   \code{"counts"} assay of raw counts; a warning gives the share of its
+#'   entries that are not whole numbers. Each cell's donor is read from the
 #'   \code{colData} column named by \code{\link{sampleColumn}(x)}.
 #' @param celltype_col Character. Column in \code{colData} containing cell
 #'   type annotations. Default \code{"cell_type"}.
@@ -56,6 +57,11 @@ NULL
 #' \doi{10.21105/joss.05603}
 #'
 #' @seealso \code{\link{run_sc_exwas}}
+#' @concept pseudobulk
+#' @concept differential expression
+#' @concept exposome
+#' @concept ExWAS
+#' @concept cell type
 #' @export
 #' @examples
 #' library(SingleCellExperiment)
@@ -93,7 +99,7 @@ donor_pseudobulk <- function(x, celltype_col = "cell_type",
     if (is.null(celltypes)) {
         celltypes <- sort(unique(cell_types))
     }
-    counts <- SummarizedExperiment::assay(x, "counts")
+    counts <- .counts_assay(x)
     samples <- .cell_samples(x)
     exp_data <- exposureData(x)
 

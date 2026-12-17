@@ -18,7 +18,8 @@
 #       fit.
 #
 # Neither has a guaranteed type-I error rate with few donors. A result can be
-# checked by permuting the exposure among the donors and fitting again.
+# checked by permuting the exposure among the donors, within any study or
+# batch that the model adjusts for, and fitting again.
 
 #' @include AllClasses.R
 #' @include AllGenerics.R
@@ -175,7 +176,9 @@ NULL
 #'
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 #'   cell's donor is read from the \code{colData} column named by
-#'   \code{\link{sampleColumn}(x)}.
+#'   \code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+#'   counts; a warning gives the share of its entries that are not whole
+#'   numbers.
 #' @param exposure Character; a donor-level column of \code{exposureData(x)}.
 #' @param celltype_col Character. Column in \code{colData}
 #'   containing cell type annotations. Default \code{"cell_type"}.
@@ -204,8 +207,9 @@ NULL
 #'   A gene whose GLM cannot be fitted gets \code{NA} estimates; the
 #'   function stops when no cell type has at least three donors with cells.
 #'
-#' @note Report empirical calibration from a donor-permutation null, with the
-#'   exposure permuted across donors, before quoting any type-I rate.
+#' @note Before quoting any type-I rate, report the empirical calibration
+#'   from fits with the exposure permuted among the donors, within any study
+#'   or batch that the model adjusts for.
 #'
 #' @references
 #' Lee H & Han B (2024). Pseudobulk with proper offsets has the same statistical
@@ -279,7 +283,7 @@ run_sc_exwas_pb_offset <- function(x, exposure,
     }
 
     cd <- SummarizedExperiment::colData(x)
-    counts_mat <- SummarizedExperiment::assay(x, "counts")
+    counts_mat <- .counts_assay(x)
     samples <- as.character(cd[[sample_col]])
     cell_types <- as.character(cd[[celltype_col]])
     celltypes <- sort(unique(cell_types))
@@ -370,9 +374,11 @@ run_sc_exwas_pb_offset <- function(x, exposure,
 #' likelihood-ratio test (\code{anova} of the full versus the column-dropped
 #' model) -- again not a Wald-normal test. This path is markedly more expensive
 #' (one \code{glmer.nb} refit per cell type per gene); for count data prefer the
-#' donor-level \code{\link{run_sc_exwas_pb_offset}}, which is calibration-
-#' equivalent and far faster (Lee & Han 2024). The \code{ddf} argument is
-#' ignored for \code{family = "nbinom"}.
+#' donor-level \code{\link{run_sc_exwas_pb_offset}}, which is far faster;
+#' Lee and Han (2024) report that pseudobulk models with proper offsets have
+#' the same statistical properties as such mixed models in single-cell
+#' case-control studies. The \code{ddf} argument is ignored for
+#' \code{family = "nbinom"}.
 #'
 #' \strong{Missing values.} The cells of a donor whose exposure or a
 #' covariate is missing, and cells without a cell-type label, are left out,
@@ -381,7 +387,9 @@ run_sc_exwas_pb_offset <- function(x, exposure,
 #'
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 #'   cell's donor is read from the \code{colData} column named by
-#'   \code{\link{sampleColumn}(x)}.
+#'   \code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+#'   counts; a warning gives the share of its entries that are not whole
+#'   numbers.
 #' @param exposure Character; a donor-level column of \code{exposureData(x)}.
 #' @param celltype_col Character. Column in \code{colData}
 #'   containing cell type annotations. Default \code{"cell_type"}.
@@ -424,10 +432,10 @@ run_sc_exwas_pb_offset <- function(x, exposure,
 #'   function of the exposure. \code{padj_global} adjusts over the strata
 #'   with a p-value, and the function stops when no stratum can be fitted.
 #'
-#' @note Calibrate against a donor-permutation null, with the exposure permuted
-#'   across donors, before quoting any type-I rate;
-#'   Satterthwaite/KR control the finite-sample error only under the working
-#'   model, so the empirical check is the headline.
+#' @note Before quoting any type-I rate, calibrate against fits with the
+#'   exposure permuted among the donors, within any study or batch that the
+#'   model adjusts for; Satterthwaite/KR control the finite-sample error only
+#'   under the working model, so the empirical check is the headline.
 #'
 #' @references
 #' Kuznetsova A, Brockhoff PB & Christensen RHB (2017). lmerTest package: tests
@@ -515,7 +523,7 @@ run_sc_exwas_glmm <- function(x, exposure,
         c("exposure", "donor", "celltype", "y"))
 
     cd <- SummarizedExperiment::colData(x)
-    counts_mat <- SummarizedExperiment::assay(x, "counts")
+    counts_mat <- .counts_assay(x)
     samples <- as.character(cd[[sample_col]])
     cell_types <- as.character(cd[[celltype_col]])
     genes <- rownames(x)

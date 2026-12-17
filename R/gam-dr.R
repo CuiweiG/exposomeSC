@@ -17,7 +17,9 @@ NULL
 #'
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 #'   cell's donor is read from the \code{colData} column named by
-#'   \code{\link{sampleColumn}(x)}.
+#'   \code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+#'   counts; a warning gives the share of its entries that are not whole
+#'   numbers.
 #' @param exposure Character. Exposure variable name.
 #' @param celltype Character. Target cell type.
 #' @param celltype_col Character. \code{colData} column with cell type
@@ -30,23 +32,38 @@ NULL
 #'   Higher k allows more wiggliness; the REML smoothing penalty
 #'   limits overfitting. The exposure needs at least 4 distinct values,
 #'   because the test of nonlinearity needs \code{k} of at least 4; for an
-#'   exposure with 3 values use \code{\link{run_dose_response}}.
+#'   exposure with 3 values use \code{\link{run_dose_response}}. With
+#'   covariates, \code{k} is at most \code{n_donors - 1} less the number of
+#'   covariates given, a dropped collinear one included, and that is also
+#'   the default cap.
 #' @param min_cells Integer. Min cells per donor. Default 10.
 #' @param loocv Logical. If \code{TRUE}, compute leave-one-out
 #'   cross-validated R² for the linear and GAM models.
 #'   Default \code{TRUE}.
+#' @param covariates Character vector (optional). Donor-level columns of
+#'   \code{exposureData(x)} adjusted for: each enters every model as a
+#'   linear term. Listing the exposure here is an error. A covariate column
+#'   that is collinear with the exposure and the other covariates is dropped
+#'   with a warning; the number of donors needed and the cap on \code{k}
+#'   count the covariates given, a dropped one included. An exposure that
+#'   does not vary among the donors in the fit, or varies too little
+#'   relative to its size to be told apart from a constant, is an error,
+#'   with or without covariates. Default \code{NULL}, no adjustment.
 #'
 #' @return A \code{DataFrame} with columns: gene, edf
 #'   (effective degrees of freedom for smooth term),
-#'   p_smooth (significance of smooth term vs intercept),
-#'   p_nonlinear (approximate test that a fully penalised smooth
-#'   added to a linear exposure term is zero, that is, of
-#'   departure from linearity; see Details),
+#'   p_smooth (significance of smooth term vs intercept: the p-value that
+#'   mgcv reports, which can be a very small negative number from rounding
+#'   in its approximation),
+#'   p_nonlinear (approximate test, described in Details, that a fully
+#'   penalised smooth added to a linear exposure term is zero, that is, of
+#'   departure from linearity: the p-value that mgcv reports, which can be
+#'   a very small negative number from rounding in its approximation),
 #'   AIC_linear, AIC_gam, R2_linear, R2_gam,
 #'   R2_loocv_linear (if loocv=TRUE), R2_loocv_gam,
 #'   deviance_explained, celltype, n_donors (donors with at least
-#'   \code{min_cells} cells and a non-missing exposure; donors with a
-#'   missing exposure are left out, with a message).
+#'   \code{min_cells} cells and a non-missing exposure and covariates;
+#'   other donors are left out, with a message).
 #'
 #' @details
 #' For each gene, two models are fit:
@@ -71,6 +88,23 @@ NULL
 #' Comparing the linear and GAM fits by an F-test on their
 #' residual deviances is not valid here: the GAM's effective
 #' degrees of freedom are estimated and often close to one.
+#' \code{p_nonlinear} and \code{p_smooth} are not adjusted for the number
+#' of genes tested.
+#'
+#' With \code{covariates}, each of the three models, and each model of the
+#' cross-validation, also has the covariates as linear terms, so the
+#' smooth, \code{p_nonlinear}, AIC, R², the cross-validated R² and the
+#' deviance explained refer to the adjusted models; the function needs six
+#' donors more than covariates. The function returns these per-gene
+#' summaries of the fits and no fitted values, so no curve over the
+#' exposure. As the covariates enter linearly, the shape of the smooth,
+#' \code{edf} and the tests do not depend on the values at which the
+#' covariates are held. A covariate column that is collinear with the
+#' exposure and the other covariates is dropped from each model, with a
+#' warning, and the fits are not adjusted for it. An exposure that does not
+#' vary among the donors in the fit, or varies too little relative to its
+#' size to be told apart from a constant, is an error, with or without
+#' covariates.
 #'
 #' Leave-one-out cross-validated R² (loocv) provides an
 #' honest estimate of out-of-sample prediction accuracy,
@@ -125,7 +159,8 @@ run_dose_response_gam <- function(x, exposure, celltype,
                                     target_genes = NULL,
                                     k = NULL,
                                     min_cells = 10L,
-                                    loocv = TRUE) {
+                                    loocv = TRUE,
+                                    covariates = NULL) {
     stopifnot(is(x, "SingleCellExposomeExperiment"))
     exposure <- .single_name(exposure, "exposure")
     celltype <- .single_name(celltype, "celltype")
@@ -139,9 +174,11 @@ run_dose_response_gam <- function(x, exposure, celltype,
     exp_data <- exposureData(x)
     if (!exposure %in% colnames(exp_data))
         stop("Exposure '", exposure, "' not found")
+    covariates <- .check_dose_covariates(covariates, exposure, exp_data)
+    n_covariates <- length(covariates)
 
     cd <- SummarizedExperiment::colData(x)
-    counts_mat <- SummarizedExperiment::assay(x, "counts")
+    counts_mat <- .counts_assay(x)
     samples <- as.character(cd[[sample_col]])
     cell_types <- as.character(cd[[celltype_col]])
 
@@ -151,11 +188,13 @@ run_dose_response_gam <- function(x, exposure, celltype,
     if (is.null(pb_result))
         stop("No valid donors for '", celltype, "'")
 
-    valid <- .donors_with_dose(exp_data, pb_result$valid_donors, exposure)
+    valid <- .donors_with_dose(exp_data, pb_result$valid_donors, exposure,
+                               covariates)
     n <- length(valid)
 
-    if (n < 6L)
-        stop("Need >= 6 donors with a non-missing exposure for GAM. ",
+    if (n < 6L + n_covariates)
+        stop("Need >= ", 6L + n_covariates, " donors with a non-missing ",
+            "exposure ", if (n_covariates) "and covariates ", "for GAM. ",
             "Found: ", n)
 
     ## mgcv cannot fit a smooth with more basis functions than distinct
@@ -167,10 +206,14 @@ run_dose_response_gam <- function(x, exposure, celltype,
             "values; found ", n_distinct, ". Use run_dose_response() for ",
             "an exposure with 3 values, or run_sc_exwas() for a binary one.")
     if (is.null(k)) {
-        k <- min(n - 1L, 10L, n_distinct)
+        k <- min(n - 1L - n_covariates, 10L, n_distinct)
     } else if (k > n_distinct) {
         stop("k (", k, ") exceeds the number of distinct exposure values (",
             n_distinct, ").")
+    } else if (n_covariates && k > n - 1L - n_covariates) {
+        ## the departure model has k + 1 + n_covariates coefficients
+        stop("k (", k, ") exceeds the number of donors less one, less the ",
+            "number of covariates (", n - 1L - n_covariates, ").")
     }
 
     log_cpm <- .log_cpm(pb_result$pb_mat[, valid, drop = FALSE])
@@ -186,19 +229,29 @@ run_dose_response_gam <- function(x, exposure, celltype,
         stop("No target genes found")
 
     dose <- exp_data[valid, exposure]
+    covariate_frame <- .dose_covariate_frame(exp_data, valid, covariates)
+    covariate_frame <- .identifiable_dose_covariates(
+        dose, covariate_frame, covariates, celltype)
+    ## each model with the covariates as linear terms; `k` and `k_train` are
+    ## found in the environment of the call that builds the formula
+    dose_formula <- function(dose_term, env = parent.frame()) {
+        stats::reformulate(c(dose_term, names(covariate_frame)),
+                           response = "y", env = env)
+    }
 
     results <- lapply(target_genes, function(gene) {
         y <- log_cpm[gene, valid]
         df <- data.frame(y = y, dose = dose)
+        if (ncol(covariate_frame)) df <- cbind(df, covariate_frame)
 
         ## Linear model
-        fit_lin <- tryCatch(lm(y ~ dose, data = df),
+        fit_lin <- tryCatch(lm(dose_formula("dose"), data = df),
             error = function(e) NULL)
         if (is.null(fit_lin)) return(NULL)
 
         ## GAM
         fit_gam <- tryCatch(
-            mgcv::gam(y ~ s(dose, k = k, bs = "tp"),
+            mgcv::gam(dose_formula("s(dose, k = k, bs = \"tp\")"),
                 data = df, method = "REML"),
             error = function(e) NULL)
         if (is.null(fit_gam)) return(NULL)
@@ -212,7 +265,8 @@ run_dose_response_gam <- function(x, exposure, celltype,
         ## null space is penalised away (m = c(2, 0))
         p_nonlinear <- tryCatch({
             fit_departure <- mgcv::gam(
-                y ~ dose + s(dose, k = k, bs = "tp", m = c(2, 0)),
+                dose_formula(c("dose",
+                    "s(dose, k = k, bs = \"tp\", m = c(2, 0))")),
                 data = df, method = "REML")
             summary(fit_departure)$s.table[1, "p-value"]
         }, error = function(e) NA_real_)
@@ -233,7 +287,7 @@ run_dose_response_gam <- function(x, exposure, celltype,
                 df_test <- df[i, , drop = FALSE]
 
                 f_lin <- tryCatch(
-                    lm(y ~ dose, data = df_train),
+                    lm(dose_formula("dose"), data = df_train),
                     error = function(e) NULL)
                 if (!is.null(f_lin)) {
                     pred_loo_lin[i] <- predict(f_lin,
@@ -243,9 +297,11 @@ run_dose_response_gam <- function(x, exposure, celltype,
                 }
 
                 ## at least 3: each training set keeps 3 of the >= 4 values
-                k_train <- min(k, n - 2L, length(unique(df_train$dose)))
+                k_train <- min(k, n - 2L - n_covariates,
+                               length(unique(df_train$dose)))
                 f_gam <- tryCatch(
-                    mgcv::gam(y ~ s(dose, k = k_train, bs = "tp"),
+                    mgcv::gam(
+                        dose_formula("s(dose, k = k_train, bs = \"tp\")"),
                         data = df_train, method = "REML"),
                     error = function(e) NULL)
                 if (!is.null(f_gam)) {

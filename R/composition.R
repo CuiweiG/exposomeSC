@@ -617,8 +617,8 @@ NULL
 #'   log-ratio contrast per supported cell type. \code{metadata(result)} stores
 #'   the partial Pillai omnibus test, support audit, design diagnostics, and the
 #'   donor-level model matrices used for inference. \code{padj} is the Holm
-#'   family-wise adjusted p-value; \code{padj_bh} is supplied as a secondary
-#'   false-discovery-rate summary.
+#'   family-wise adjusted p-value; \code{padj_bh} is the Benjamini-Hochberg
+#'   adjustment of the same p-values, supplied as a secondary summary.
 #'
 #' @details
 #' Counts are formed for every biological sample by supported cell type. Zeros

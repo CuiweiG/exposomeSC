@@ -18,7 +18,9 @@ NULL
 #'
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 #'   cell's donor is read from the \code{colData} column named by
-#'   \code{\link{sampleColumn}(x)}.
+#'   \code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+#'   counts; a warning gives the share of its entries that are not whole
+#'   numbers.
 #' @param exposures Character vector. Exposure variable names, distinct.
 #'   Each name must be a syntactic R name (see
 #'   \code{\link[base]{make.names}}) because it goes into the model formula,
@@ -164,7 +166,7 @@ run_mixture_qgcomp <- function(x, exposures, celltype,
     }
 
     cd <- SummarizedExperiment::colData(x)
-    counts_mat <- SummarizedExperiment::assay(x, "counts")
+    counts_mat <- .counts_assay(x)
     samples <- as.character(cd[[sample_col]])
     cell_types <- as.character(cd[[celltype_col]])
 

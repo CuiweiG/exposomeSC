@@ -78,8 +78,8 @@ A \code{DataFrame} with one HC3-adjusted cell-type-versus-rest
   log-ratio contrast per supported cell type. \code{metadata(result)} stores
   the partial Pillai omnibus test, support audit, design diagnostics, and the
   donor-level model matrices used for inference. \code{padj} is the Holm
-  family-wise adjusted p-value; \code{padj_bh} is supplied as a secondary
-  false-discovery-rate summary.
+  family-wise adjusted p-value; \code{padj_bh} is the Benjamini-Hochberg
+  adjustment of the same p-values, supplied as a secondary summary.
 }
 \description{
 Tests whether an exposure is associated with the joint cell-composition

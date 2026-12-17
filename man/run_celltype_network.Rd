@@ -29,7 +29,9 @@ run_celltype_network(
 \arguments{
 \item{x}{\code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers. With \code{precomputed_network} the counts are not read.}
 
 \item{metabolites}{Numeric matrix; rows = donors,
 cols = metabolites. Row names must be donor IDs. A matrix without

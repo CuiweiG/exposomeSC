@@ -31,6 +31,11 @@ NULL
 #'
 #' @return A \code{\linkS4class{SingleCellExposomeExperiment}}.
 #'
+#' @concept pseudobulk
+#' @concept differential expression
+#' @concept exposome
+#' @concept ExWAS
+#' @concept cell type
 #' @export
 #' @examples
 #' library(SingleCellExperiment)

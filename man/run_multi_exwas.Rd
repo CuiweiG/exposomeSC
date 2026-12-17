@@ -2,7 +2,7 @@
 % Please edit documentation in R/multi-exwas.R
 \name{run_multi_exwas}
 \alias{run_multi_exwas}
-\title{Run sc-ExWAS across multiple exposures}
+\title{Test several exposures in turn, with one adjustment across them}
 \usage{
 run_multi_exwas(
   x,
@@ -18,7 +18,9 @@ run_multi_exwas(
 \arguments{
 \item{x}{A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning, given once for the call, gives the share of its
+entries that are not whole numbers.}
 
 \item{exposures}{Character vector. Exposure names to test.
 Default: all exposures in \code{exposureData} except the
@@ -38,12 +40,15 @@ as exposures, and listing one in \code{exposures} is an error.}
 \item{filter_genes}{Logical. Default TRUE.}
 
 \item{...}{Further arguments of \code{run_sc_exwas}, such as
-\code{method} or \code{celltypes}. An argument that
+\code{method}, \code{celltypes} or \code{on_error}. An argument that
 \code{run_sc_exwas} does not accept is an error.}
 }
 \value{
 A \code{DataFrame} with all results combined and
-  \code{padj_all} for global FDR across all tests. The \code{se} and
+  \code{padj_all}, the Benjamini-Hochberg adjustment over all exposures,
+  cell types and genes; \code{padj} and \code{padj_global} are those of
+  each exposure's own \code{run_sc_exwas} result and adjust within that
+  exposure only. The \code{se} and
   \code{statistic} fields retain the selected backend's semantics: edgeR QL
   has numeric-\code{NA} coefficient standard errors and a signed square-root
   QL F statistic, whereas DESeq2 and voom-dream return their coefficient
@@ -54,18 +59,48 @@ A \code{DataFrame} with all results combined and
   \code{run_sc_exwas} result.
 }
 \description{
-Convenience wrapper that runs \code{\link{run_sc_exwas}}
-for each exposure and combines results with a final
-global FDR correction across all exposures and cell types.
+Runs \code{\link{run_sc_exwas}} for each exposure, one at a time, and
+combines the results with one Benjamini-Hochberg adjustment over the tests
+of all exposures, cell types and genes.
 }
 \details{
 If \code{run_sc_exwas} stops for one of the exposures, the call stops
 too, with an error that names the exposure, instead of leaving that
-exposure out of \code{padj_all}. A cell type that \code{run_sc_exwas}
-skips for an exposure with a warning, for example for too few donors
-with complete data, adds no tests to \code{padj_all}; the diagnostics
-in \code{metadata(result)$per_exposure} list the cell types fitted for
-each exposure.
+exposure out of \code{padj_all}. This includes an error of the backend
+while it fits one cell type for that exposure. A cell type that
+\code{run_sc_exwas} skips for an exposure with a warning, for example
+for too few donors with complete data, adds no tests to \code{padj_all};
+the diagnostics in \code{metadata(result)$per_exposure} list the cell
+types fitted for each exposure.
+
+With \code{on_error = "skip"}, a cell type for which the backend fails
+is left out for that exposure with a warning, and \code{padj_all} covers
+the fitted tests only. The cell types left out and the backend's messages
+are in the \code{failed_celltypes} element of that exposure's entry in
+\code{metadata(result)$per_exposure}.
+
+\code{padj_all} adjusts the p-values of the separate fits as one family.
+The tests of different exposures on the same donors use the same counts
+and are dependent; the Benjamini-Hochberg procedure keeps its bound under
+some kinds of dependence but not under all, and which kind holds here has
+not been shown. The details of \code{\link{run_sc_exwas}} say what its
+p-values and their adjustments assume.
+
+The steps that do not depend on the exposure are done once and reused
+for the other exposures: the raw counts of each cell type are summed by
+donor once in the call, and the expression filter and the library sizes
+(the complete-transcriptome library sizes and TMM factors of the edgeR
+backend, the DESeq2 size factors, or the TMM factors of the voom-dream
+backend) once for each cell type and set of donors. An exposure that is
+missing for some donors leaves them out, and the filter and library
+sizes of the remaining donors are computed anew, unless an earlier
+exposure had the same donors. With \code{filter_method = "filterByExpr"}
+the edgeR filter uses the design, so it and the TMM factors are computed
+for each exposure.
+The results are those of separate \code{run_sc_exwas} calls. The
+pseudobulk counts of every cell type are kept until the call ends, so
+the call needs more memory than one \code{run_sc_exwas} call. The values
+of the \code{"counts"} assay are checked once, at the start.
 }
 \examples{
 library(SingleCellExperiment); library(S4Vectors)
@@ -85,3 +120,8 @@ multi <- run_multi_exwas(scee,
     min_cells = 5L, min_donors = 3L)
 head(multi)
 }
+\concept{ExWAS}
+\concept{cell type}
+\concept{differential expression}
+\concept{exposome}
+\concept{pseudobulk}

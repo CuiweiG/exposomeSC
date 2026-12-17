@@ -1,29 +1,37 @@
 Package: exposomeSC
 Title: Cell-Type-Resolved Exposome-Wide Association Studies for
     Single-Cell RNA-seq
-Version: 0.99.4
+Version: 0.99.5
 Authors@R:
     person("Cuiwei", "Gao", email = "48gaocuiwei@gmail.com",
            role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0009-0002-4896-0601"))
 Description: Tests donor-level environmental exposures for
-    association with gene expression within cell types in single-cell
-    RNA-seq cohorts (single-cell exposome-wide association studies,
-    sc-ExWAS). The package extends SingleCellExperiment to hold
-    donor-level exposure measurements alongside the cells, and
+    association with gene expression within cell types in multi-donor
+    single-cell RNA-seq: pseudobulk differential expression of a
+    donor-level exposure, per cell type. As in an exposome-wide
+    association study (ExWAS), each exposure is tested on its own;
+    several exposures are tested in turn, with one multiplicity
+    correction across them. The package extends SingleCellExperiment to
+    hold donor-level exposure measurements alongside the cells, and
     aggregates raw counts by donor and cell type so that the donor,
     not the cell, is the unit of inference (Squair et al. 2021
     <doi:10.1038/s41467-021-25960-2>). The default analysis fits robust
     edgeR quasi-likelihood models with exposure-independent expression
     filtering, complete-transcriptome library sizes, design-rank checks
-    and multiplicity correction across all genes and cell types; DESeq2
-    and voom-dream backends are also available. Further functions cover
-    several exposures at once, donor-level cell-type composition,
-    dose-response curves, exposure mixtures, meta-analysis across
-    cohorts, power calculation, gene set testing with fgsea and
-    imputation below the limit of detection. Exploratory functions
-    estimate cross-omic networks within a cell type. All results are
-    associations; the package does not identify causal effects.
+    and multiplicity correction across all genes and cell types. DESeq2,
+    or limma-voom through variancePartition with fixed effects only, can
+    be used instead, with the same group-size, identifiability and
+    collinearity checks (only the edgeR backend also requires more than
+    two residual degrees of freedom) but their own gene filter and
+    library sizes. Further functions cover donor-level
+    cell-type composition, polynomial and smooth fits of expression on
+    an exposure with a test of departure from linearity, exposure
+    mixtures, meta-analysis across cohorts, an approximate power
+    calculation, gene set testing with fgsea and imputation below the
+    limit of detection. Exploratory functions estimate cross-omic
+    networks within a cell type. All results are associations; the
+    package does not identify causal effects.
 License: Artistic-2.0
 Depends: R (>= 4.6.0)
 Imports:

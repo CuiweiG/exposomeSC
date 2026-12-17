@@ -26,7 +26,9 @@ run_exposure_network(
 \arguments{
 \item{x}{\code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers.}
 
 \item{metabolites}{Numeric matrix, or a data frame of numeric columns;
 rows = donors, cols = metabolites. Row names must be donor IDs. A
@@ -58,8 +60,8 @@ unordered categories as one 0/1 column for each category but one.}
 \item{selection_method}{Character; \code{"stability"}
 (default) or \code{"univariate"}.}
 
-\item{fdr_threshold}{Numeric; FDR threshold for univariate
-selection. Default 0.05.}
+\item{fdr_threshold}{Numeric; threshold on the Benjamini-Hochberg adjusted
+p-value for univariate selection. Default 0.05.}
 
 \item{pi_threshold}{Numeric in (0.5, 1]; minimum proportion of
 subsamples in which a feature must be selected under

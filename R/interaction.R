@@ -16,7 +16,9 @@ NULL
 #'
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 #'   cell's donor is read from the \code{colData} column named by
-#'   \code{\link{sampleColumn}(x)}.
+#'   \code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+#'   counts; a warning gives the share of its entries that are not whole
+#'   numbers.
 #' @param exposure Character. Exposure variable name.
 #' @param celltype_col Character. \code{colData} column with cell type
 #'   labels. Default \code{"cell_type"}.
@@ -102,7 +104,7 @@ run_interaction_test <- function(x, exposure,
         stop("The exposure must not also be listed as a covariate.")
 
     cd <- SummarizedExperiment::colData(x)
-    counts_mat <- SummarizedExperiment::assay(x, "counts")
+    counts_mat <- .counts_assay(x)
     samples <- as.character(cd[[sample_col]])
     cell_types <- as.character(cd[[celltype_col]])
     all_cts <- sort(unique(cell_types))

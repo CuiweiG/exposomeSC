@@ -16,7 +16,9 @@ run_sc_exwas_pb_offset(
 \arguments{
 \item{x}{A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers.}
 
 \item{exposure}{Character; a donor-level column of \code{exposureData(x)}.}
 
@@ -66,8 +68,9 @@ enters the model of that cell type, where \code{\link{run_sc_exwas}}
 leaves out a donor with fewer than \code{min_cells} cells.
 }
 \note{
-Report empirical calibration from a donor-permutation null, with the
-  exposure permuted across donors, before quoting any type-I rate.
+Before quoting any type-I rate, report the empirical calibration
+  from fits with the exposure permuted among the donors, within any study
+  or batch that the model adjusts for.
 }
 \examples{
 donor_ids <- paste0("D", seq_len(10L))

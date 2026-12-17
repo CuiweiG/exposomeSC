@@ -12,13 +12,16 @@ run_dose_response_gam(
   target_genes = NULL,
   k = NULL,
   min_cells = 10L,
-  loocv = TRUE
+  loocv = TRUE,
+  covariates = NULL
 )
 }
 \arguments{
 \item{x}{A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers.}
 
 \item{exposure}{Character. Exposure variable name.}
 
@@ -36,26 +39,42 @@ values. Default \code{min(n_donors - 1, 10)}, capped at that number.
 Higher k allows more wiggliness; the REML smoothing penalty
 limits overfitting. The exposure needs at least 4 distinct values,
 because the test of nonlinearity needs \code{k} of at least 4; for an
-exposure with 3 values use \code{\link{run_dose_response}}.}
+exposure with 3 values use \code{\link{run_dose_response}}. With
+covariates, \code{k} is at most \code{n_donors - 1} less the number of
+covariates given, a dropped collinear one included, and that is also
+the default cap.}
 
 \item{min_cells}{Integer. Min cells per donor. Default 10.}
 
 \item{loocv}{Logical. If \code{TRUE}, compute leave-one-out
 cross-validated R² for the linear and GAM models.
 Default \code{TRUE}.}
+
+\item{covariates}{Character vector (optional). Donor-level columns of
+\code{exposureData(x)} adjusted for: each enters every model as a
+linear term. Listing the exposure here is an error. A covariate column
+that is collinear with the exposure and the other covariates is dropped
+with a warning; the number of donors needed and the cap on \code{k}
+count the covariates given, a dropped one included. An exposure that
+does not vary among the donors in the fit, or varies too little
+relative to its size to be told apart from a constant, is an error,
+with or without covariates. Default \code{NULL}, no adjustment.}
 }
 \value{
 A \code{DataFrame} with columns: gene, edf
   (effective degrees of freedom for smooth term),
-  p_smooth (significance of smooth term vs intercept),
-  p_nonlinear (approximate test that a fully penalised smooth
-  added to a linear exposure term is zero, that is, of
-  departure from linearity; see Details),
+  p_smooth (significance of smooth term vs intercept: the p-value that
+  mgcv reports, which can be a very small negative number from rounding
+  in its approximation),
+  p_nonlinear (approximate test, described in Details, that a fully
+  penalised smooth added to a linear exposure term is zero, that is, of
+  departure from linearity: the p-value that mgcv reports, which can be
+  a very small negative number from rounding in its approximation),
   AIC_linear, AIC_gam, R2_linear, R2_gam,
   R2_loocv_linear (if loocv=TRUE), R2_loocv_gam,
   deviance_explained, celltype, n_donors (donors with at least
-  \code{min_cells} cells and a non-missing exposure; donors with a
-  missing exposure are left out, with a message).
+  \code{min_cells} cells and a non-missing exposure and covariates;
+  other donors are left out, with a message).
 }
 \description{
 Fits generalized additive models (GAMs) for cell-type-
@@ -88,6 +107,23 @@ approximate Wald-type test for smooth terms of Wood (2013).
 Comparing the linear and GAM fits by an F-test on their
 residual deviances is not valid here: the GAM's effective
 degrees of freedom are estimated and often close to one.
+\code{p_nonlinear} and \code{p_smooth} are not adjusted for the number
+of genes tested.
+
+With \code{covariates}, each of the three models, and each model of the
+cross-validation, also has the covariates as linear terms, so the
+smooth, \code{p_nonlinear}, AIC, R², the cross-validated R² and the
+deviance explained refer to the adjusted models; the function needs six
+donors more than covariates. The function returns these per-gene
+summaries of the fits and no fitted values, so no curve over the
+exposure. As the covariates enter linearly, the shape of the smooth,
+\code{edf} and the tests do not depend on the values at which the
+covariates are held. A covariate column that is collinear with the
+exposure and the other covariates is dropped from each model, with a
+warning, and the fits are not adjusted for it. An exposure that does not
+vary among the donors in the fit, or varies too little relative to its
+size to be told apart from a constant, is an error, with or without
+covariates.
 
 Leave-one-out cross-validated R² (loocv) provides an
 honest estimate of out-of-sample prediction accuracy,

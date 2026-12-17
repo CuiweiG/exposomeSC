@@ -9,17 +9,19 @@
 #' @importFrom stats p.adjust as.formula
 NULL
 
-#' Cell-type-specific exposome-wide association study
+#' Pseudobulk test of one exposure in each cell type
 #'
-#' Performs pseudobulk differential expression analysis with
-#' a continuous exposure variable as covariate. Aggregates
+#' Performs pseudobulk differential expression analysis of one donor-level
+#' exposure, continuous or binary, in each cell type. Aggregates
 #' counts within each donor-celltype stratum to avoid
 #' pseudoreplication, then uses an empirical-Bayes pseudobulk model for
-#' inference.
+#' inference. \code{\link{run_multi_exwas}} tests several exposures in turn.
 #'
 #' @param x A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 #'   cell's donor is read from the \code{colData} column named by
-#'   \code{\link{sampleColumn}(x)}.
+#'   \code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+#'   counts; a warning gives the share of its entries that are not whole
+#'   numbers.
 #' @param exposure Character. Name of the exposure variable
 #'   (column in \code{exposureData}).
 #' @param celltype_col Character. Column in \code{colData}
@@ -50,13 +52,16 @@ NULL
 #'   \code{"voom_dream"} uses variancePartition's
 #'   \code{voomWithDreamWeights()} and \code{dream()} with precision
 #'   weights from the mean-variance trend (Hoffman and Roussos 2021).
-#'   Pseudobulk data have one observation per donor and the model has no
-#'   random effects, so \code{dream()} fits it with limma and the
-#'   moderated t statistic uses the residual degrees of freedom. This
-#'   backend does not use the \pkg{dreamlet} package.
+#'   It fits fixed effects only: pseudobulk data have one observation per
+#'   donor and the model has no random effects, so \code{dream()} fits it
+#'   with limma and the moderated t statistic uses the residual degrees of
+#'   freedom. This backend does not use the \pkg{dreamlet} package.
+#'   Standard errors, and so confidence intervals and
+#'   \code{\link{run_meta_exwas}}, need \code{"voom_dream"} or
+#'   \code{"DESeq2"}: the edgeR backend reports \code{se} as \code{NA}.
 #' @param min_group_donors Integer. For a binary exposure, minimum complete
-#'   donors required in each group for the edgeR backend, at least 2.
-#'   Default 5.
+#'   donors required in each group, at least 2, for every backend. A cell
+#'   type with fewer is skipped with a warning. Default 5.
 #' @param filter_min_count Numeric. Minimum count passed to
 #'   \code{edgeR::filterByExpr} when \code{filter_method = "filterByExpr"}.
 #' @param filter_min_total_count Numeric. Minimum total pseudobulk count for
@@ -80,6 +85,12 @@ NULL
 #' @param robust Logical. For the edgeR backend, moderate the
 #'   quasi-likelihood dispersions with robust empirical Bayes
 #'   (\code{glmQLFit(robust = TRUE)}). Default \code{TRUE}.
+#' @param on_error Character. What to do when the backend stops with an error
+#'   while it fits a cell type. \code{"stop"} (default) stops the call with
+#'   an error that names the cell type and gives the backend's message.
+#'   \code{"skip"} leaves the cell type out with a warning and records it in
+#'   \code{metadata(result)$failed_celltypes}; \code{padj_global} then covers
+#'   the fitted cell types only (see Details).
 #' @param ... Must be empty. Any further argument is an error, so that a
 #'   misspelled argument name cannot silently change the analysis.
 #'
@@ -106,23 +117,30 @@ NULL
 #'   root of the QL F statistic; DESeq2 reports its coefficient standard error
 #'   and Wald statistic; voom-dream reports the moderated standard error
 #'   (\code{|log2FC / t|}) and the moderated t statistic.
-#'   \code{metadata(result)$parameters} records the settings, the backend and
-#'   its package version, \code{se_method} and \code{statistic_type};
+#'   \code{metadata(result)$parameters} records the settings, the backend,
+#'   package versions (\code{backend_version}: those of edgeR and limma for
+#'   every backend, with that of DESeq2 or variancePartition when that
+#'   backend runs), \code{se_method} and \code{statistic_type};
 #'   \code{metadata(result)$diagnostics} holds, for each fitted cell type,
-#'   the donors used, the numbers of genes before and after filtering and the
-#'   design columns; for the edgeR backend also \code{dropped_design_columns},
-#'   the covariate columns left out of the design as collinear (each is also
-#'   reported in a warning), and \code{residual_df}, the smallest adjusted
-#'   residual degrees of freedom over the fitted genes
-#'   (\code{df.residual.adj}).
+#'   the donors used, the numbers of genes before and after filtering, the
+#'   design columns and \code{dropped_design_columns}, the covariate columns
+#'   left out of the design as collinear (each is also reported in a
+#'   warning); for the edgeR backend also \code{residual_df}, the smallest
+#'   adjusted residual degrees of freedom over the fitted genes
+#'   (\code{df.residual.adj}). When \code{on_error = "skip"} has left out
+#'   cell types, \code{metadata(result)$failed_celltypes} is a character
+#'   vector of the backend's error messages, named by those cell types; the
+#'   element is absent when the backend failed for none.
 #'
 #' @details
 #' The pseudobulk approach aggregates single-cell counts
 #' within each (donor x cell type) stratum, creating one
-#' observation per donor per cell type. This correctly
-#' treats cells from the same donor as non-independent,
-#' avoiding the inflated Type I error rates that plague
-#' cell-level analyses (Squair et al. 2021, \emph{Nat Commun}).
+#' observation per donor per cell type. This treats cells from the same
+#' donor as non-independent and removes the pseudoreplication that inflates
+#' the Type I error rate of cell-level tests (Squair et al. 2021,
+#' \emph{Nat Commun}). It does not by itself guarantee the error rate of the
+#' donor-level tests, which rests on the model that the backend fits (see
+#' below).
 #' The pseudobulk counts that enter the models are available as
 #' \code{SummarizedExperiment} objects from \code{\link{donor_pseudobulk}}.
 #'
@@ -132,10 +150,13 @@ NULL
 #' dispersion internally from the most highly expressed genes and moderates
 #' the quasi-likelihood dispersions by empirical Bayes; the exposure
 #' coefficient is tested with a quasi-likelihood F-test (Chen et al. 2025).
-#' No separate \code{estimateDisp()} step is run: from edgeR 4.10.0 the
-#' method gives the same result whether or not the data hold such estimates,
-#' whereas earlier edgeR 4.x releases did not. The edgeR version and
-#' \code{legacy = FALSE} are recorded in \code{metadata(result)$parameters}.
+#' No separate \code{estimateDisp()} step is run. From edgeR 4.10.0 the
+#' method no longer takes the negative-binomial dispersion from estimates
+#' stored in the data, but it does use the average log-CPM stored there,
+#' which \code{estimateDisp()} recomputes with its common dispersion; a fit
+#' after \code{estimateDisp()} therefore differs slightly from this one. The
+#' edgeR version and \code{legacy = FALSE} are recorded in
+#' \code{metadata(result)$parameters}.
 #' Complete-transcriptome library sizes are retained when expression
 #' filtering or \code{test_features} restricts the reported hypothesis
 #' family.
@@ -154,20 +175,22 @@ NULL
 #' \code{scrapper::aggregateAcrossCells()}, and the models are fitted by
 #' \pkg{edgeR}, \pkg{DESeq2} or \pkg{variancePartition} and \pkg{limma}.
 #' Four choices are made by \pkg{exposomeSC} itself, on purpose, because
-#' they define the hypotheses of an exposome-wide study:
+#' they define which hypotheses are tested:
 #' \enumerate{
 #'   \item The exposure is a donor-level variable from
 #'     \code{exposureData(x)}, continuous or binary, and enters the design
 #'     matrix together with the covariates; cells are never grouped by
 #'     exposure.
-#'   \item Gene filtering does not use the exposure. The default edgeR rule
-#'     (\code{filter_method = "fixed_support"}) keeps genes with at least
-#'     \code{filter_min_cpm} CPM in \code{filter_min_donors} donors, and the
-#'     DESeq2 and voom-dream backends keep genes detected in at least 20\%
-#'     of donors (and in at least two); which genes are tested therefore
-#'     does not depend on the exposure values. By contrast,
-#'     \code{scran::pseudoBulkDGE()}, for example, filters each label with
-#'     \code{edgeR::filterByExpr()} using the design matrix.
+#'   \item With the default rules, gene filtering does not use the exposure.
+#'     The default edgeR rule (\code{filter_method = "fixed_support"}) keeps
+#'     genes with at least \code{filter_min_cpm} CPM in
+#'     \code{filter_min_donors} donors, and the DESeq2 and voom-dream
+#'     backends keep genes detected in at least 20\% of donors (and in at
+#'     least two); which genes are tested then does not depend on the
+#'     exposure values. With \code{filter_method = "filterByExpr"} the edgeR
+#'     backend calls \code{edgeR::filterByExpr()} with the design matrix, as
+#'     \code{scran::pseudoBulkDGE()} does for each label, so the exposure
+#'     enters the filter through the design.
 #'   \item In the edgeR backend the library sizes are the column sums of the
 #'     complete pseudobulk transcriptome, computed before filtering, and are
 #'     kept when filtering or \code{test_features} reduces the tested genes.
@@ -177,6 +200,57 @@ NULL
 #'     across all tested gene-by-cell-type hypotheses, next to the
 #'     within-cell-type \code{padj}.
 #' }
+#'
+#' \strong{Cell types left out and the family of \code{padj_global}.}
+#' \code{padj_global} adjusts over the tests of the cell types that were
+#' fitted, and \code{metadata(result)$diagnostics} has one entry for each of
+#' them. A cell type that does not meet one of the requirements below is
+#' skipped with a warning that gives the reason, and adds no tests to
+#' \code{padj_global}. Each requirement is checked for a cell type before
+#' that cell type's own model is fitted, so the models of earlier cell
+#' types have already run: at least \code{min_donors} donors with
+#' \code{min_cells} cells and
+#' complete exposure and covariate values, \code{min_group_donors} donors in
+#' each group of a binary exposure, an exposure that varies among the
+#' donors, and at least one gene that passes the expression filter. Every
+#' backend makes these checks in the same way. A covariate column that is
+#' collinear with the exposure and the other covariates in a cell type is
+#' dropped from that cell type's design, with a warning, and the test is not
+#' adjusted for it. The edgeR backend also requires more than two residual
+#' degrees of freedom; the DESeq2 and voom-dream backends do not make this
+#' check, and for them a design with as many donors as coefficients is an
+#' error of the backend.
+#'
+#' An error of the backend while it fits a cell type is not such a
+#' requirement, and by default it stops the call, as a failed exposure stops
+#' \code{\link{run_multi_exwas}}: without the cell type, \code{padj_global}
+#' would adjust over a smaller family than the one the call asked for. With
+#' \code{on_error = "skip"} the cell type is left out with a warning,
+#' \code{padj_global} covers the fitted cell types only, and
+#' \code{metadata(result)$failed_celltypes} lists the cell types left out
+#' with the backend's messages.
+#'
+#' \strong{What the p-values and their adjustments assume.} The p-values are
+#' those of the backend's model of the donor pseudobulk counts, with its
+#' empirical-Bayes moderation. They rest on that model's distributional
+#' assumptions, most of all when donors are few and for the smallest
+#' p-values, which are the ones an adjustment over many thousands of tests
+#' reads. \code{padj} and \code{padj_global} are Benjamini-Hochberg
+#' adjustments of these p-values. Each is guaranteed to keep the expected
+#' share of false calls in its family at or below the threshold when the
+#' p-values of the tests without an effect are valid down to the levels that
+#' it compares them with, the smallest of which is the threshold divided by
+#' the number of tests in the family, and when their dependence is of a kind
+#' that the procedure allows; nothing in the result shows that this holds for
+#' a given data set.
+#' \code{padj} makes each cell type a family of its own, so the lists of
+#' several cell types read together are several families. Both adjustments
+#' count tests, one for each gene and cell type: a list of the genes called
+#' in any cell type is another family, and the share of false genes in it
+#' can be larger than the share of false calls. The vignette
+#' \code{vignette("permutation-and-power", package = "exposomeSC")} fits an
+#' analysis again after permuting the exposure among the donors, within the
+#' strata that the model adjusts for.
 #'
 #' @references
 #' Squair JW et al. (2021). Confronting false discoveries in
@@ -198,6 +272,11 @@ NULL
 #'
 #' @seealso \code{\link{donor_pseudobulk}} for the pseudobulk counts,
 #'   \code{\link{run_multi_exwas}} for several exposures.
+#' @concept pseudobulk
+#' @concept differential expression
+#' @concept exposome
+#' @concept ExWAS
+#' @concept cell type
 #' @export
 #' @rdname run_sc_exwas
 #' @examples
@@ -233,11 +312,14 @@ setMethod("run_sc_exwas",
              filter_min_donors = 5L,
              test_features = NULL,
              robust = TRUE,
+             on_error = c("stop", "skip"),
              ...) {
 
     method <- match.arg(method)
+    on_error <- match.arg(on_error)
     .stop_on_unused_dots("run_sc_exwas", ...)
-    .check_sc_exwas_arguments(min_cells, min_donors, filter_genes)
+    .check_sc_exwas_arguments(min_cells, min_donors, filter_genes,
+                              min_group_donors)
     exposure <- .single_name(exposure, "exposure")
 
     if (method != "edgeR" && !is.null(test_features)) {
@@ -267,18 +349,66 @@ setMethod("run_sc_exwas",
             filter_min_cpm = filter_min_cpm,
             filter_min_donors = filter_min_donors,
             test_features = test_features,
-            robust = robust
+            robust = robust,
+            on_error = on_error
         ),
         DESeq2 = .run_sc_exwas_deseq2(
             x, exposure, celltype_col, celltypes, covariates,
-            min_cells, min_donors, filter_genes
+            min_cells, min_donors, filter_genes, on_error,
+            min_group_donors = min_group_donors
         ),
         voom_dream = .run_sc_exwas_voom_dream(
             x, exposure, celltype_col, celltypes, covariates,
-            min_cells, min_donors, filter_genes
+            min_cells, min_donors, filter_genes, on_error,
+            min_group_donors = min_group_donors
         )
     )
 })
+
+# An error of the backend while it fits one cell type. Leaving the cell type
+# out would shrink the family that padj_global adjusts over, so the call
+# stops, as run_multi_exwas() stops for a failed exposure. With
+# on_error = "skip" the cell type is left out with a warning instead, and the
+# value, a record of the failure, takes the place of the fit.
+.backend_failure <- function(backend, celltype, error, on_error) {
+    backend_message <- paste(conditionMessage(error), collapse = "\n")
+    failed <- paste0(
+        backend, " failed for cell type '", celltype, "': ",
+        backend_message, "\n"
+    )
+    if (!identical(on_error, "skip")) {
+        reason <- paste0(
+            "The call stops because leaving the cell type out would shrink ",
+            "the family that padj_global adjusts over; on_error = \"skip\" ",
+            "leaves it out with a warning."
+        )
+        stop(failed, reason, call. = FALSE)
+    }
+    outcome <- paste0(
+        "The cell type is left out (on_error = \"skip\"): padj_global ",
+        "covers the fitted cell types only."
+    )
+    warning(failed, outcome, call. = FALSE)
+    structure(
+        list(celltype = celltype, message = backend_message),
+        class = "sc_exwas_backend_failure"
+    )
+}
+
+# Whether a fit is the record that .backend_failure() returns.
+.is_backend_failure <- function(value) {
+    inherits(value, "sc_exwas_backend_failure")
+}
+
+# Add the cell types left out under on_error = "skip" to the metadata of a
+# run_sc_exwas() result: the backend's messages, named by cell type. A result
+# without a failure is left as it is.
+.record_backend_failures <- function(result, failures) {
+    if (length(failures)) {
+        S4Vectors::metadata(result)$failed_celltypes <- failures
+    }
+    result
+}
 
 
 # Settings recorded in metadata(result)$parameters by every backend.
@@ -302,6 +432,16 @@ setMethod("run_sc_exwas",
     )
 }
 
+# Package versions recorded as backend_version: `packages`, the backend's
+# own, first, then edgeR and limma. Every backend calls edgeR; limma does
+# the empirical Bayes steps of the edgeR and voom-dream backends.
+.backend_versions <- function(packages = character()) {
+    packages <- unique(c(packages, "edgeR", "limma"))
+    vapply(packages, function(package) {
+        as.character(utils::packageVersion(package))
+    }, character(1))
+}
+
 # Expression filter shared by the DESeq2 and voom-dream backends: genes
 # detected (count > 0) in at least 20% of donors and in at least two.
 .detected_in_donors <- function(pb_mat, filter_genes) {
@@ -313,15 +453,37 @@ setMethod("run_sc_exwas",
     }
 }
 
+# The pseudobulk of a cell type's complete donors, restricted to the genes
+# that pass .detected_in_donors(). The filter does not use the design, so a
+# scan of run_multi_exwas() computes it once for each set of donors.
+.detected_counts <- function(scan, stratum, celltype, filter_genes) {
+    keep <- .scan_value(
+        scan,
+        list("detected in donors", celltype, stratum$donors, filter_genes),
+        function() .detected_in_donors(stratum$pb_mat, filter_genes)
+    )
+    stratum$pb_mat[keep, , drop = FALSE]
+}
+
+# DESeq2's size factors for a DESeqDataSet, estimated as DESeq() estimates
+# them when it finds none.
+.deseq2_size_factors <- function(dds) {
+    DESeq2::sizeFactors(DESeq2::estimateSizeFactors(dds))
+}
+
+# The TMM normalisation factors of the voom-dream backend, from the library
+# sizes of the retained genes: the factors that edgeR::normLibSizes() stores
+# in a DGEList.
+.voom_norm_factors <- function(dge) {
+    edgeR::normLibSizes(dge)$samples$norm.factors
+}
+
 # Aggregate one cell type and keep donors with a complete design. Returns
 # NULL, with the warnings the backends have always given, when the cell type
 # has too few donors.
 .sc_exwas_celltype_data <- function(inputs, celltype, exposure, covariates,
                                     min_cells, min_donors) {
-    aggregated <- .pseudobulk_aggregate(
-        inputs$counts, inputs$samples, inputs$cell_types, celltype,
-        min_cells = min_cells
-    )
+    aggregated <- .sc_exwas_aggregate(inputs, celltype, min_cells)
     if (is.null(aggregated)) {
         warning("Skipping ", celltype, ": no donors with >= ",
                 min_cells, " cells", call. = FALSE)
@@ -355,9 +517,10 @@ setMethod("run_sc_exwas",
     )
 }
 
-# Per-cell-type diagnostics of the DESeq2 and voom-dream backends.
+# Per-cell-type diagnostics of the DESeq2 and voom-dream backends. `design`
+# is the value of .sc_exwas_design().
 .sc_exwas_basic_diagnostics <- function(stratum, n_genes_tested,
-                                        filter_genes, design_columns) {
+                                        filter_genes, design) {
     list(
         n_donors = length(stratum$donors),
         donor_ids = stratum$donors,
@@ -368,7 +531,8 @@ setMethod("run_sc_exwas",
         } else {
             "nonzero"
         },
-        design_columns = design_columns,
+        design_columns = colnames(design$design),
+        dropped_design_columns = design$dropped_design,
         min_cells = min(stratum$n_cells),
         median_cells = stats::median(stratum$n_cells)
     )
@@ -378,7 +542,8 @@ setMethod("run_sc_exwas",
 # DESeq2 backend (internal)
 .run_sc_exwas_deseq2 <- function(x, exposure, celltype_col, celltypes,
                                  covariates, min_cells, min_donors,
-                                 filter_genes) {
+                                 filter_genes, on_error = "stop",
+                                 min_group_donors) {
     if (!requireNamespace("DESeq2", quietly = TRUE)) {
         stop("Package 'DESeq2' is required for method = 'DESeq2'. ",
              "Install it with BiocManager::install('DESeq2').")
@@ -389,12 +554,17 @@ setMethod("run_sc_exwas",
     design_formula <- stats::reformulate(c("exposure", covariates))
     tables <- stats::setNames(vector("list", length(celltypes)), celltypes)
     diagnostics <- list()
+    failures <- character()
 
     for (ct in celltypes) {
         stratum <- .sc_exwas_celltype_data(
             inputs, ct, exposure, covariates, min_cells, min_donors
         )
         if (is.null(stratum)) next
+        design <- .sc_exwas_design(
+            design_formula, stratum$design, ct, min_group_donors
+        )
+        if (is.null(design)) next
         if (length(stratum$donors) < 8L) {
             warning("Cell type '", ct, "': only ",
                     length(stratum$donors),
@@ -403,10 +573,7 @@ setMethod("run_sc_exwas",
                     "interpreting results cautiously.",
                     call. = FALSE)
         }
-        pb_mat <- stratum$pb_mat[
-            .detected_in_donors(stratum$pb_mat, filter_genes), ,
-            drop = FALSE
-        ]
+        pb_mat <- .detected_counts(inputs$scan, stratum, ct, filter_genes)
         if (nrow(pb_mat) == 0) {
             warning("Skipping ", ct, ": no gene passed expression filtering.",
                     call. = FALSE)
@@ -417,7 +584,15 @@ setMethod("run_sc_exwas",
             dds <- DESeq2::DESeqDataSetFromMatrix(
                 countData = pb_mat,
                 colData = stratum$design$data,
-                design = design_formula)
+                design = .kept_design_formula(design$design))
+            ## the size factors that DESeq() would estimate; they depend on
+            ## the counts only, so a scan of run_multi_exwas() estimates
+            ## them once for each set of donors
+            DESeq2::sizeFactors(dds) <- .scan_value(
+                inputs$scan,
+                list("DESeq2 size factors", ct, stratum$donors, filter_genes),
+                function() .deseq2_size_factors(dds)
+            )
             dds <- DESeq2::DESeq(dds, quiet = TRUE)
             res <- DESeq2::results(dds, name = "exposure")
             .sc_exwas_result_frame(
@@ -438,31 +613,34 @@ setMethod("run_sc_exwas",
                 method = "DESeq2_Wald"
             )
         }, error = function(e) {
-            warning("DESeq2 failed for ", ct, ": ",
-                    conditionMessage(e), call. = FALSE)
-            NULL
+            .backend_failure("DESeq2", ct, e, on_error)
         })
-        if (is.null(table_ct)) next
+        if (.is_backend_failure(table_ct)) {
+            failures[[as.character(ct)]] <- table_ct$message
+            next
+        }
+        .warn_dropped_design(ct, design$dropped_design)
         tables[[ct]] <- table_ct
         diagnostics[[ct]] <- .sc_exwas_basic_diagnostics(
-            stratum, nrow(table_ct), filter_genes,
-            c("(Intercept)", "exposure", covariates)
+            stratum, nrow(table_ct), filter_genes, design
         )
     }
 
-    .sc_exwas_finalise(
+    result <- .sc_exwas_finalise(
         tables, diagnostics,
-        .sc_exwas_common_parameters(
-            method = "DESeq2", exposure = exposure, covariates = covariates,
-            min_cells = min_cells, min_donors = min_donors,
-            filter_genes = filter_genes,
-            se_method = "DESeq2_lfcSE",
-            statistic_type = "wald_z",
-            backend_version = c(
-                DESeq2 = as.character(utils::packageVersion("DESeq2"))
-            )
+        c(
+            .sc_exwas_common_parameters(
+                method = "DESeq2", exposure = exposure,
+                covariates = covariates, min_cells = min_cells,
+                min_donors = min_donors, filter_genes = filter_genes,
+                se_method = "DESeq2_lfcSE",
+                statistic_type = "wald_z",
+                backend_version = .backend_versions("DESeq2")
+            ),
+            list(min_group_donors = as.integer(min_group_donors))
         )
     )
+    .record_backend_failures(result, failures)
 }
 
 
@@ -480,16 +658,17 @@ setMethod("run_sc_exwas",
 #   5. assembly    .edger_diagnostics(); once for the run, .edger_parameters()
 # A step that cannot be done for a cell type gives a warning and returns
 # NULL, and the cell type is left out. .edger_fit_celltype() runs the first
-# three steps.
+# three steps. An error of edgeR in the fit step is not such a case: it stops
+# the call, or with on_error = "skip" gives a warning and the record of
+# .backend_failure() in place of the fit.
 .run_sc_exwas_edger <- function(x, exposure, celltype_col, celltypes,
                                 covariates, min_cells,
                                 min_donors, min_group_donors,
                                 filter_genes, filter_min_count,
                                 filter_min_total_count, filter_method,
                                 filter_min_cpm, filter_min_donors,
-                                test_features, robust) {
+                                test_features, robust, on_error = "stop") {
     .check_edger_arguments(
-        min_group_donors = min_group_donors,
         filter_min_cpm = filter_min_cpm,
         filter_min_donors = filter_min_donors,
         filter_min_count = filter_min_count,
@@ -507,6 +686,7 @@ setMethod("run_sc_exwas",
     design_formula <- stats::reformulate(c("exposure", covariates))
     tables <- stats::setNames(vector("list", length(celltypes)), celltypes)
     diagnostics <- list()
+    failures <- character()
     filter <- list(
         genes = filter_genes, method = filter_method,
         min_cpm = filter_min_cpm, min_donors = filter_min_donors,
@@ -517,9 +697,14 @@ setMethod("run_sc_exwas",
     for (celltype in celltypes) {
         fitted <- .edger_fit_celltype(
             inputs, celltype, exposure, covariates, design_formula,
-            min_cells, min_donors, min_group_donors, filter, robust
+            min_cells, min_donors, min_group_donors, filter, robust,
+            on_error
         )
         if (is.null(fitted)) {
+            next
+        }
+        if (.is_backend_failure(fitted)) {
+            failures[[as.character(celltype)]] <- fitted$message
             next
         }
         if (!is.null(test_features)) {
@@ -550,14 +735,16 @@ setMethod("run_sc_exwas",
         exposure, covariates, min_cells, min_donors, min_group_donors,
         filter, test_features, robust
     )
-    .sc_exwas_finalise(tables, diagnostics, parameters)
+    result <- .sc_exwas_finalise(tables, diagnostics, parameters)
+    .record_backend_failures(result, failures)
 }
 
 # Steps 1 to 3 for one cell type. Returns the results of the three steps in
-# one list, or NULL when a step has left the cell type out.
+# one list, NULL when a step has left the cell type out, or the record of
+# .backend_failure() when edgeR failed and on_error = "skip".
 .edger_fit_celltype <- function(inputs, celltype, exposure, covariates,
     design_formula, min_cells, min_donors, min_group_donors, filter,
-    robust) {
+    robust, on_error = "stop") {
     stratum <- .edger_pseudobulk(
         inputs, celltype, exposure, covariates, min_cells, min_donors
     )
@@ -570,9 +757,12 @@ setMethod("run_sc_exwas",
     if (is.null(design)) {
         return(NULL)
     }
-    fit <- .edger_fit(stratum$pseudobulk, design, filter, robust, celltype)
-    if (is.null(fit)) {
-        return(NULL)
+    fit <- .edger_fit(
+        stratum$pseudobulk, design, filter, robust, celltype, on_error,
+        scan = inputs$scan
+    )
+    if (is.null(fit) || .is_backend_failure(fit)) {
+        return(fit)
     }
     c(stratum, design, fit)
 }
@@ -581,13 +771,7 @@ setMethod("run_sc_exwas",
 # donors with enough cells and complete exposure and covariate values.
 .edger_pseudobulk <- function(inputs, celltype, exposure, covariates,
     min_cells, min_donors) {
-    aggregated <- .pseudobulk_aggregate(
-        inputs$counts,
-        inputs$samples,
-        inputs$cell_types,
-        celltype,
-        min_cells = as.integer(min_cells)
-    )
+    aggregated <- .sc_exwas_aggregate(inputs, celltype, as.integer(min_cells))
     if (is.null(aggregated)) {
         warning(
             "Skipping ", celltype, ": no donors with >= ",
@@ -618,9 +802,35 @@ setMethod("run_sc_exwas",
     )
 }
 
-# Step 2, design: the model matrix of the complete donors, without covariate
-# columns that are collinear with the other terms.
+# Step 2, design: the checks of .sc_exwas_design(), which every backend
+# makes, and the edgeR backend's own requirement of more than two residual
+# degrees of freedom.
 .edger_design <- function(design_formula, design_info, celltype,
+    min_group_donors) {
+    design <- .sc_exwas_design(
+        design_formula, design_info, celltype, min_group_donors
+    )
+    if (is.null(design)) {
+        return(NULL)
+    }
+    if (nrow(design$design) <= ncol(design$design) + 2L) {
+        warning(
+            "Skipping ", celltype,
+            ": insufficient residual degrees of freedom.",
+            call. = FALSE
+        )
+        return(NULL)
+    }
+    design
+}
+
+# The design checks made for a cell type before any backend fits its model:
+# each group of a binary exposure needs min_group_donors complete donors, the
+# exposure must be identifiable, and covariate columns that are collinear
+# with the other terms are dropped. Returns the model matrix of the complete
+# donors and the names of the dropped columns, or NULL, with a warning, when
+# the cell type is skipped.
+.sc_exwas_design <- function(design_formula, design_info, celltype,
     min_group_donors) {
     group_counts <- design_info$group_counts
     if (length(group_counts) && any(group_counts < min_group_donors)) {
@@ -647,20 +857,66 @@ setMethod("run_sc_exwas",
         return(NULL)
     }
     dropped_design <- setdiff(colnames(design_full), colnames(design))
-    if (nrow(design) <= ncol(design) + 2L) {
+    list(design = design, dropped_design = dropped_design)
+}
+
+# The model formula of the columns that .sc_exwas_design() kept, for the
+# backends that take a formula. Without a dropped column it is the formula
+# of the call.
+.kept_design_formula <- function(design) {
+    stats::reformulate(setdiff(colnames(design), "(Intercept)"))
+}
+
+# A covariate column dropped by .sc_exwas_design() matters only for a cell
+# type that is fitted, so each backend reports it after the fit.
+.warn_dropped_design <- function(celltype, dropped_design) {
+    if (length(dropped_design)) {
         warning(
-            "Skipping ", celltype,
-            ": insufficient residual degrees of freedom.",
+            celltype, ": covariate column(s) ",
+            paste(dropped_design, collapse = ", "),
+            " dropped from the design as collinear with the other ",
+            "terms; the test is not adjusted for them.",
+            call. = FALSE
+        )
+    }
+    invisible(NULL)
+}
+
+# Step 3, fit, first part: library sizes from the complete transcriptome,
+# then the expression filter and TMM normalisation. Unless filterByExpr() is
+# asked for, the filter does not use the design, and a scan of
+# run_multi_exwas() computes the filter and the library sizes once for each
+# cell type and set of donors.
+.edger_filter <- function(pseudobulk, design, filter, celltype,
+    scan = NULL) {
+    if (isTRUE(filter$genes) && identical(filter$method, "filterByExpr")) {
+        scan <- NULL
+    }
+    filtered <- .scan_value(
+        scan, list("edgeR filter", celltype, colnames(pseudobulk), filter),
+        function() .edger_filter_values(pseudobulk, design, filter)
+    )
+    if (!any(filtered$keep)) {
+        warning(
+            "Skipping ", celltype, ": no gene passed expression filtering.",
             call. = FALSE
         )
         return(NULL)
     }
-    list(design = design, dropped_design = dropped_design)
+    dge <- edgeR::DGEList(
+        counts = pseudobulk,
+        lib.size = pmax(filtered$full_library_size, 1)
+    )
+    dge <- dge[filtered$keep, , keep.lib.sizes = TRUE]
+    ## the factors that edgeR::normLibSizes(dge, method = "TMM") stores
+    dge$samples$norm.factors <- filtered$norm_factors
+    list(dge = dge, full_library_size = filtered$full_library_size)
 }
 
-# Step 3, fit, first part: library sizes from the complete transcriptome,
-# then the expression filter and TMM normalisation.
-.edger_filter <- function(pseudobulk, design, filter, celltype) {
+# The values of .edger_filter() that a scan keeps: the complete-transcriptome
+# library sizes, the genes that pass the filter and the TMM normalisation
+# factors of those genes.
+.edger_filter_values <- function(pseudobulk, design, filter) {
     full_library_size <- colSums(pseudobulk)
     dge <- edgeR::DGEList(
         counts = pseudobulk,
@@ -671,22 +927,24 @@ setMethod("run_sc_exwas",
         filter$min_cpm, filter$min_donors, filter$min_count,
         filter$min_total_count
     )
-    if (!any(keep)) {
-        warning(
-            "Skipping ", celltype, ": no gene passed expression filtering.",
-            call. = FALSE
-        )
-        return(NULL)
+    norm_factors <- if (any(keep)) {
+        dge <- dge[keep, , keep.lib.sizes = TRUE]
+        edgeR::normLibSizes(dge, method = "TMM")$samples$norm.factors
     }
-    dge <- dge[keep, , keep.lib.sizes = TRUE]
-    dge <- edgeR::normLibSizes(dge, method = "TMM")
-    list(dge = dge, full_library_size = full_library_size)
+    list(
+        keep = keep, full_library_size = full_library_size,
+        norm_factors = norm_factors
+    )
 }
 
 # Step 3, fit, second part: the quasi-likelihood fit and the test of the
-# exposure coefficient. `design` is the value of .edger_design().
-.edger_fit <- function(pseudobulk, design, filter, robust, celltype) {
-    filtered <- .edger_filter(pseudobulk, design$design, filter, celltype)
+# exposure coefficient. `design` is the value of .edger_design(). An error
+# of edgeR stops the call unless on_error = "skip".
+.edger_fit <- function(pseudobulk, design, filter, robust, celltype,
+    on_error = "stop", scan = NULL) {
+    filtered <- .edger_filter(
+        pseudobulk, design$design, filter, celltype, scan
+    )
     if (is.null(filtered)) {
         return(NULL)
     }
@@ -709,26 +967,13 @@ setMethod("run_sc_exwas",
             )$table
         )
     }, error = function(e) {
-        warning(
-            "edgeR failed for ", celltype, ": ",
-            conditionMessage(e),
-            call. = FALSE
-        )
-        NULL
+        .backend_failure("edgeR", celltype, e, on_error)
     })
-    if (is.null(fit_result)) {
-        return(NULL)
+    if (.is_backend_failure(fit_result)) {
+        return(fit_result)
     }
     ## a dropped covariate matters only for a cell type that is fitted
-    if (length(design$dropped_design)) {
-        warning(
-            celltype, ": covariate column(s) ",
-            paste(design$dropped_design, collapse = ", "),
-            " dropped from the design as collinear with the other ",
-            "terms; the test is not adjusted for them.",
-            call. = FALSE
-        )
-    }
+    .warn_dropped_design(celltype, design$dropped_design)
     c(fit_result, list(
         full_library_size = filtered$full_library_size,
         normalisation_factors = filtered$dge$samples$norm.factors
@@ -824,9 +1069,7 @@ setMethod("run_sc_exwas",
             filter_genes = filter$genes,
             se_method = "not_available_edgeR_QL",
             statistic_type = "signed_sqrt_qlf",
-            backend_version = c(
-                edgeR = as.character(utils::packageVersion("edgeR"))
-            )
+            backend_version = .backend_versions()
         ),
         list(
             min_group_donors = as.integer(min_group_donors),
@@ -850,7 +1093,8 @@ setMethod("run_sc_exwas",
 
 # Argument checks shared by every backend. The counts must be whole numbers,
 # so that the threshold applied is the one recorded in the parameters.
-.check_sc_exwas_arguments <- function(min_cells, min_donors, filter_genes) {
+.check_sc_exwas_arguments <- function(min_cells, min_donors, filter_genes,
+                                      min_group_donors) {
     if (!.is_whole_number(min_cells) || min_cells < 1) {
         stop("min_cells must be one positive integer.")
     }
@@ -860,6 +1104,9 @@ setMethod("run_sc_exwas",
     if (!is.logical(filter_genes) || length(filter_genes) != 1L ||
             is.na(filter_genes)) {
         stop("filter_genes must be TRUE or FALSE.")
+    }
+    if (!.is_whole_number(min_group_donors) || min_group_donors < 2) {
+        stop("min_group_donors must be one integer >= 2.")
     }
     invisible(NULL)
 }
@@ -871,12 +1118,9 @@ setMethod("run_sc_exwas",
 }
 
 # Argument checks of the edgeR backend.
-.check_edger_arguments <- function(min_group_donors, filter_min_cpm,
+.check_edger_arguments <- function(filter_min_cpm,
                                    filter_min_donors, filter_min_count,
                                    filter_min_total_count, robust) {
-    if (!.is_whole_number(min_group_donors) || min_group_donors < 2) {
-        stop("min_group_donors must be one integer >= 2.")
-    }
     if (!is.numeric(filter_min_cpm) || length(filter_min_cpm) != 1L ||
             !is.finite(filter_min_cpm) || filter_min_cpm <= 0) {
         stop("filter_min_cpm must be one finite number > 0.")
@@ -991,7 +1235,8 @@ setMethod("run_sc_exwas",
 #      t statistic uses the residual degrees of freedom.
 # -------------------------------------------------------
 .run_sc_exwas_voom_dream <- function(x, exposure, celltype_col,
-    celltypes, covariates, min_cells, min_donors, filter_genes) {
+    celltypes, covariates, min_cells, min_donors, filter_genes,
+    on_error = "stop", min_group_donors) {
 
     if (!requireNamespace("variancePartition", quietly = TRUE)) {
         stop("Package 'variancePartition' is required for ",
@@ -1004,18 +1249,20 @@ setMethod("run_sc_exwas",
     form <- stats::reformulate(c("exposure", covariates))
     tables <- stats::setNames(vector("list", length(celltypes)), celltypes)
     diagnostics <- list()
+    failures <- character()
 
     for (ct in celltypes) {
         stratum <- .sc_exwas_celltype_data(
             inputs, ct, exposure, covariates, min_cells, min_donors
         )
         if (is.null(stratum)) next
+        design <- .sc_exwas_design(form, stratum$design, ct, min_group_donors)
+        if (is.null(design)) next
+        form_ct <- .kept_design_formula(design$design)
         meta_df <- stratum$design$data
         ## the filter of the DESeq2 backend: with filter_genes = FALSE only
         ## the genes without any count are left out
-        pb_mat <- stratum$pb_mat
-        pb_mat <- pb_mat[.detected_in_donors(pb_mat, filter_genes), ,
-            drop = FALSE]
+        pb_mat <- .detected_counts(inputs$scan, stratum, ct, filter_genes)
         if (nrow(pb_mat) == 0) {
             warning("Skipping ", ct, ": no gene passed expression filtering.",
                     call. = FALSE)
@@ -1023,14 +1270,22 @@ setMethod("run_sc_exwas",
         }
 
         table_ct <- tryCatch({
-            dge <- edgeR::normLibSizes(edgeR::DGEList(counts = pb_mat))
+            dge <- edgeR::DGEList(counts = pb_mat)
+            ## TMM factors of the retained genes; a scan of
+            ## run_multi_exwas() computes them once for each set of donors
+            dge$samples$norm.factors <- .scan_value(
+                inputs$scan,
+                list("voom normalisation", ct, stratum$donors, filter_genes),
+                function() .voom_norm_factors(dge)
+            )
             ## voomWithDreamWeights: precision weights from the
             ## mean-variance trend
             vobj <- variancePartition::voomWithDreamWeights(
-                dge, form, meta_df, plot = FALSE)
+                dge, form_ct, meta_df, plot = FALSE)
             ## dream(): no random effects in a one-row-per-donor design,
             ## so this is a weighted limma fit
-            fit <- limma::eBayes(variancePartition::dream(vobj, form, meta_df))
+            fit <- limma::eBayes(
+                variancePartition::dream(vobj, form_ct, meta_df))
             tt <- limma::topTable(
                 fit, coef = "exposure",
                 number = Inf, sort.by = "none")
@@ -1051,32 +1306,32 @@ setMethod("run_sc_exwas",
                 method = "voom_dream"
             )
         }, error = function(e) {
-            warning("voom-dream failed for ", ct, ": ",
-                    conditionMessage(e), call. = FALSE)
-            NULL
+            .backend_failure("voom-dream", ct, e, on_error)
         })
-        if (is.null(table_ct)) next
+        if (.is_backend_failure(table_ct)) {
+            failures[[as.character(ct)]] <- table_ct$message
+            next
+        }
+        .warn_dropped_design(ct, design$dropped_design)
         tables[[ct]] <- table_ct
         diagnostics[[ct]] <- .sc_exwas_basic_diagnostics(
-            stratum, nrow(table_ct), filter_genes,
-            c("(Intercept)", "exposure", covariates)
+            stratum, nrow(table_ct), filter_genes, design
         )
     }
 
-    .sc_exwas_finalise(
+    result <- .sc_exwas_finalise(
         tables, diagnostics,
-        .sc_exwas_common_parameters(
-            method = "voom_dream", exposure = exposure,
-            covariates = covariates, min_cells = min_cells,
-            min_donors = min_donors, filter_genes = filter_genes,
-            se_method = "limma_moderated_from_t",
-            statistic_type = "moderated_t",
-            backend_version = c(
-                variancePartition = as.character(
-                    utils::packageVersion("variancePartition")
-                ),
-                limma = as.character(utils::packageVersion("limma"))
-            )
+        c(
+            .sc_exwas_common_parameters(
+                method = "voom_dream", exposure = exposure,
+                covariates = covariates, min_cells = min_cells,
+                min_donors = min_donors, filter_genes = filter_genes,
+                se_method = "limma_moderated_from_t",
+                statistic_type = "moderated_t",
+                backend_version = .backend_versions("variancePartition")
+            ),
+            list(min_group_donors = as.integer(min_group_donors))
         )
     )
+    .record_backend_failures(result, failures)
 }

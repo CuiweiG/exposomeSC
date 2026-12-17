@@ -290,9 +290,9 @@ selected$feature
 ```
 
 `selection_method = "univariate"` keeps the features whose Spearman
-correlation with the exposure, given the covariates, passes a false discovery
-rate of 0.05 among the candidates that vary across the donors with a value of
-the exposure; `"stability"` selects by stability
+correlation with the exposure, given the covariates, has a Benjamini-Hochberg
+adjusted p-value below 0.05 among the candidates that vary across the donors
+with a value of the exposure; `"stability"` selects by stability
 selection [@meinshausen2010] instead. The call stops when fewer than three
 features are selected. `genes` names the candidate genes, as it names the nodes
 of `run_celltype_network()`; fewer candidates leave fewer tests to adjust for.

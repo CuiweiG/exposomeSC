@@ -24,7 +24,10 @@ run_cell_coupling(
 \item{x}{A \code{SingleCellExposomeExperiment} object.
 Each cell's donor is read from the \code{colData} column named by
 \code{\link{sampleColumn}(x)}. Must contain an altExp named
-\code{altexp_name} with cell-level protein counts.}
+\code{altexp_name} with cell-level protein counts. The \code{"counts"}
+assay, and that of the altExp, must hold raw counts; a warning gives
+the share of its entries that are not whole numbers, and names the
+altExp when it is about the assay of the altExp.}
 
 \item{genes}{Character vector of gene names to test.}
 

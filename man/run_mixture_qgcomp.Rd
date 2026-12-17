@@ -20,7 +20,9 @@ run_mixture_qgcomp(
 \arguments{
 \item{x}{A \code{\linkS4class{SingleCellExposomeExperiment}}. Each
 cell's donor is read from the \code{colData} column named by
-\code{\link{sampleColumn}(x)}.}
+\code{\link{sampleColumn}(x)}. The \code{"counts"} assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers.}
 
 \item{exposures}{Character vector. Exposure variable names, distinct.
 Each name must be a syntactic R name (see

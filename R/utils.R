@@ -48,6 +48,73 @@ NULL
     )
 }
 
+# The "counts" assay of x, for the functions that sum it. They expect raw
+# counts, so a warning names the assay and the share of its entries that are
+# not whole numbers, as after normalised or log-transformed values were
+# stored there. The counts of an altExp are checked by the function that
+# reads them, with the name of the altExp in the warning.
+# @keywords internal
+# @noRd
+.counts_assay <- function(x, assay_name = "counts") {
+    counts <- SummarizedExperiment::assay(x, assay_name)
+    .check_count_values(counts, assay_name)
+    counts
+}
+
+.check_count_values <- function(counts, assay_name = "counts",
+                                altexp_name = NULL) {
+    share <- .non_whole_share(counts)
+    if (share > 0) {
+        percent <- format(signif(100 * share, 2), scientific = FALSE,
+                          trim = TRUE, drop0trailing = TRUE)
+        of_altexp <- if (!is.null(altexp_name)) {
+            paste0("of the '", altexp_name, "' altExp ")
+        }
+        warning("The '", assay_name, "' assay ", of_altexp,
+                "holds values that are not ",
+                "whole numbers (", percent, "% of its entries); raw counts ",
+                "are expected.", call. = FALSE)
+    }
+    invisible(share)
+}
+
+# Share of the entries of a count matrix that are not whole numbers; a
+# missing or infinite value is not a whole number either. The zeros that a
+# sparse matrix does not store are whole numbers. Other matrices are read in
+# blocks of columns, so that no copy of the whole assay is made.
+.non_whole_share <- function(counts) {
+    n_entries <- as.numeric(nrow(counts)) * as.numeric(ncol(counts))
+    if (n_entries == 0) return(0)
+    if (is.matrix(counts) && (is.integer(counts) || is.logical(counts))) {
+        return(sum(is.na(counts)) / n_entries)
+    }
+    if (methods::is(counts, "dsparseMatrix")) {
+        return(.n_non_whole(counts@x) / n_entries)
+    }
+    block <- max(1L, floor(1e6 / max(1L, nrow(counts))))
+    n_non_whole <- 0
+    for (start in seq(1L, ncol(counts), by = block)) {
+        columns <- seq(start, min(ncol(counts), start + block - 1L))
+        n_non_whole <- n_non_whole +
+            .n_non_whole(as.matrix(counts[, columns, drop = FALSE]))
+    }
+    n_non_whole / n_entries
+}
+
+# The values are read in chunks, so that the stored values of a large sparse
+# matrix are not copied whole.
+.n_non_whole <- function(values, chunk = 1e7) {
+    if (is.integer(values) || is.logical(values)) return(sum(is.na(values)))
+    n_non_whole <- 0
+    starts <- seq_len(ceiling(length(values) / chunk)) * chunk - chunk + 1
+    for (start in starts) {
+        part <- values[seq(start, min(length(values), start + chunk - 1))]
+        n_non_whole <- n_non_whole +
+            sum(!is.finite(part) | part != round(part))
+    }
+    n_non_whole
+}
+
 # Whether a suggested package is installed; a function of its own so that a
 # test can stand in for a machine without the package
 # @keywords internal
@@ -215,12 +282,34 @@ NULL
     if (is.null(celltypes)) {
         celltypes <- sort(unique(cell_types))
     }
+    ## the scan of run_multi_exwas(), if one is open for x; it has checked
+    ## the values of the counts already
+    scan <- .current_sc_exwas_scan(x, celltype_col)
     list(
         exp_data = exp_data,
-        counts = SummarizedExperiment::assay(x, "counts"),
+        counts = if (is.null(scan)) {
+            .counts_assay(x)
+        } else {
+            SummarizedExperiment::assay(x, "counts")
+        },
         samples = .cell_samples(x),
         cell_types = cell_types,
-        celltypes = celltypes
+        celltypes = celltypes,
+        scan = scan
+    )
+}
+
+# The pseudobulk of a cell type, as .pseudobulk_aggregate() returns it; a
+# scan of run_multi_exwas() aggregates each cell type once.
+.sc_exwas_aggregate <- function(inputs, celltype, min_cells) {
+    .scan_value(
+        inputs$scan, list("aggregate", celltype, min_cells),
+        function() {
+            .pseudobulk_aggregate(
+                inputs$counts, inputs$samples, inputs$cell_types, celltype,
+                min_cells = min_cells
+            )
+        }
     )
 }
 

@@ -579,14 +579,33 @@ test_that("the fit step filters, normalises and fits, or warns", {
     expect_equal(fit$normalisation_factors,
         unname(edgeR::normLibSizes(kept,
             lib.size = colSums(stratum$pseudobulk), method = "TMM")))
-    ## an error inside edgeR becomes a warning: no column of this design is
+    ## an error inside edgeR stops the step: no column of this design is
     ## called "exposure", so the test of that coefficient stops
     renamed <- design
     colnames(renamed$design)[2] <- "other"
+    expect_error(
+        fit_step(stratum$pseudobulk, renamed, fx$filter, TRUE, "Mono"),
+        "edgeR failed for cell type 'Mono': ", fixed = TRUE)
+    ## with on_error = "skip" it becomes a warning and a record of the
+    ## failure, which keeps edgeR's message
+    edger_message <- tryCatch(
+        edgeR::glmQLFTest(
+            edgeR::glmQLFit(filtered$dge, renamed$design, robust = TRUE,
+                legacy = FALSE),
+            coef = "exposure"),
+        error = conditionMessage)
+    expect_type(edger_message, "character")
     expect_warning(
-        expect_null(fit_step(stratum$pseudobulk, renamed, fx$filter, TRUE,
-            "Mono")),
-        "edgeR failed for Mono: ", fixed = TRUE)
+        failure <- fit_step(stratum$pseudobulk, renamed, fx$filter, TRUE,
+            "Mono", "skip"),
+        paste0("edgeR failed for cell type 'Mono': ", edger_message, "\n",
+            "The cell type is left out (on_error = \"skip\"): padj_global ",
+            "covers the fitted cell types only."),
+        fixed = TRUE)
+    expect_true(exposomeSC:::.is_backend_failure(failure))
+    expect_identical(unclass(failure),
+        list(celltype = "Mono", message = edger_message))
+    expect_false(exposomeSC:::.is_backend_failure(fit))
     ## a dropped covariate is reported once the cell type has been fitted
     warnings <- character()
     collect <- function(w) {
@@ -607,12 +626,14 @@ test_that("the fit step filters, normalises and fits, or warns", {
     warnings <- character()
     withCallingHandlers({
         fit_step(stratum$pseudobulk, dropped, strict, TRUE, "Mono")
-        fit_step(stratum$pseudobulk, renamed, fx$filter, TRUE, "Mono")
+        fit_step(stratum$pseudobulk, renamed, fx$filter, TRUE, "Mono",
+            "skip")
     }, warning = collect)
     expect_length(warnings, 2L)
     expect_identical(warnings[1],
         "Skipping Mono: no gene passed expression filtering.")
-    expect_true(startsWith(warnings[2], "edgeR failed for Mono: "))
+    expect_true(startsWith(warnings[2],
+        "edgeR failed for cell type 'Mono': "))
 })
 
 test_that("the extraction step keeps the tested genes in fit order", {

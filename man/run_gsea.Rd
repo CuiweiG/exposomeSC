@@ -53,7 +53,8 @@ of the result.
 Genes are ranked by the backend-specific association statistic (default)
 within each cell type, then fgsea is run per cell type. For edgeR QL this is
 the signed square root of the QL F statistic and is not a Wald z statistic.
-Results are combined with a final cross-cell-type FDR adjustment.
+Results are combined, with one Benjamini-Hochberg adjustment over all cell
+types and exposures (\code{padj_global}).
 
 Ranking by the signed statistic preserves direction and
 within-backend evidence ordering. Statistic magnitudes are not calibrated
