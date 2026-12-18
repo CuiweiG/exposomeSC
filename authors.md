@@ -13,14 +13,14 @@ Source:
 Gao C (2026). *exposomeSC: Cell-Type-Resolved Exposome-Wide Association
 Studies for Single-Cell RNA-seq*.
 [doi:10.18129/B9.bioc.exposomeSC](https://doi.org/10.18129/B9.bioc.exposomeSC).
-R package version 0.99.4,
+R package version 0.99.5,
 <https://bioconductor.org/packages/exposomeSC>.
 
     @Manual{R-exposomeSC,
       title = {{exposomeSC}: Cell-Type-Resolved Exposome-Wide Association Studies for Single-Cell {RNA}-seq},
       author = {Cuiwei Gao},
       year = {2026},
-      note = {R package version 0.99.4},
+      note = {R package version 0.99.5},
       doi = {10.18129/B9.bioc.exposomeSC},
       url = {https://bioconductor.org/packages/exposomeSC},
     }

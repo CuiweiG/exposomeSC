@@ -2,8 +2,9 @@
 
 Extends
 [`SingleCellExperiment`](https://rdrr.io/pkg/SingleCellExperiment/man/SingleCellExperiment.html)
-with sample-level environmental exposure measurements. This enables
-cell-type-specific exposome-wide association studies (sc-ExWAS).
+with sample-level environmental exposure measurements, so that each
+exposure can be tested for association with gene expression within cell
+types, one exposure at a time, with the donor as the unit of inference.
 
 ## Usage
 
@@ -121,7 +122,7 @@ names with `colnames<-`. To change donor identifiers, edit
 ## Data hierarchy
 
 
-    Donor (n=50-1000)
+    Donor
       |-- Exposures (PM2.5, Pb, BPA, ...)   <- sample level
       +-- Cells x Genes matrix
           |-- T cells (1000 cells)

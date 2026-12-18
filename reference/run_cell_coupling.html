@@ -13,7 +13,7 @@ coupling strength varies with a donor-level exposure."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,7 +79,10 @@ coupling strength varies with a donor-level exposure.</p>
 <dd><p>A <code>SingleCellExposomeExperiment</code> object.
 Each cell's donor is read from the <code>colData</code> column named by
 <code><a href="SCEE-accessors.html">sampleColumn</a>(x)</code>. Must contain an altExp named
-<code>altexp_name</code> with cell-level protein counts.</p></dd>
+<code>altexp_name</code> with cell-level protein counts. The <code>"counts"</code>
+assay, and that of the altExp, must hold raw counts; a warning gives
+the share of its entries that are not whole numbers, and names the
+altExp when it is about the assay of the altExp.</p></dd>
 
 
 <dt id="arg-genes">genes<a class="anchor" aria-label="anchor" href="#arg-genes"></a></dt>

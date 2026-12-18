@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@
       <h1>Exploratory cross-omic networks within a cell type</h1>
                         <h4 data-toc-skip class="author">Cuiwei Gao</h4>
             
-            <h4 data-toc-skip class="date">17 December 2026</h4>
+            <h4 data-toc-skip class="date">18 December 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/CuiweiG/exposomeSC/blob/main/vignettes/network-tutorial.Rmd" class="external-link"><code>vignettes/network-tutorial.Rmd</code></a></small>
       <div class="d-none name"><code>network-tutorial.Rmd</code></div>
@@ -126,6 +126,8 @@ is run when it is installed.</p>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/CuiweiG/exposomeSC" class="external-link">exposomeSC</a></span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by</span></span>
+<span><span class="co">#&gt; 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/drisso/SingleCellExperiment" class="external-link">SingleCellExperiment</a></span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"incov_pbmc_subset.rds"</span>,</span>
 <span>    package <span class="op">=</span> <span class="st">"exposomeSC"</span><span class="op">)</span><span class="op">)</span></span>
@@ -438,14 +440,14 @@ metabolites.</p>
 <span><span class="co">#&gt; [6] "pregnenediol sulfate (C21H34O5S)*"               </span></span>
 <span><span class="co">#&gt; [7] "pregnenolone sulfate"</span></span></code></pre></div>
 <p><code>selection_method = "univariate"</code> keeps the features whose
-Spearman correlation with the exposure, given the covariates, passes a
-false discovery rate of 0.05 among the candidates that vary across the
-donors with a value of the exposure; <code>"stability"</code> selects by
-stability selection <span class="citation">(<a href="#ref-meinshausen2010">Meinshausen and Bühlmann 2010</a>)</span>
-instead. The call stops when fewer than three features are selected.
-<code>genes</code> names the candidate genes, as it names the nodes of
-<code><a href="../reference/run_celltype_network.html">run_celltype_network()</a></code>; fewer candidates leave fewer tests
-to adjust for.</p>
+Spearman correlation with the exposure, given the covariates, has a
+Benjamini-Hochberg adjusted p-value below 0.05 among the candidates that
+vary across the donors with a value of the exposure;
+<code>"stability"</code> selects by stability selection <span class="citation">(<a href="#ref-meinshausen2010">Meinshausen and
+Bühlmann 2010</a>)</span> instead. The call stops when fewer than three
+features are selected. <code>genes</code> names the candidate genes, as
+it names the nodes of <code><a href="../reference/run_celltype_network.html">run_celltype_network()</a></code>; fewer
+candidates leave fewer tests to adjust for.</p>
 <p>The quantity that was tested is the partial rank correlation of a
 feature with age given sex: the correlation of the two after the ranks
 of sex are regressed out of the ranks of each. Regressing sex out of the
@@ -521,7 +523,7 @@ many that 43 donors are compatible with.</p>
 <span><span class="co">#&gt;  [5] Seqinfo_1.4.0               IRanges_2.48.0             </span></span>
 <span><span class="co">#&gt;  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        </span></span>
 <span><span class="co">#&gt;  [9] generics_0.1.4              MatrixGenerics_1.26.0      </span></span>
-<span><span class="co">#&gt; [11] matrixStats_1.6.0           exposomeSC_0.99.4          </span></span>
+<span><span class="co">#&gt; [11] matrixStats_1.6.0           exposomeSC_0.99.5          </span></span>
 <span><span class="co">#&gt; [13] BiocStyle_2.42.0           </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>

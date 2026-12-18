@@ -26,7 +26,9 @@ run_sc_mixture(
   A
   [`SingleCellExposomeExperiment`](SingleCellExposomeExperiment-class.md).
   Each cell's donor is read from the `colData` column named by
-  [`sampleColumn`](SCEE-accessors.md)`(x)`.
+  [`sampleColumn`](SCEE-accessors.md)`(x)`. The `"counts"` assay must
+  hold raw counts; a warning gives the share of its entries that are not
+  whole numbers.
 
 - exposures:
 

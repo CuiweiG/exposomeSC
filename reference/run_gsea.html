@@ -11,7 +11,7 @@ for each cell type and exposure."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,8 @@ of the result.</p>
 <p>Genes are ranked by the backend-specific association statistic (default)
 within each cell type, then fgsea is run per cell type. For edgeR QL this is
 the signed square root of the QL F statistic and is not a Wald z statistic.
-Results are combined with a final cross-cell-type FDR adjustment.</p>
+Results are combined, with one Benjamini-Hochberg adjustment over all cell
+types and exposures (<code>padj_global</code>).</p>
 <p>Ranking by the signed statistic preserves direction and
 within-backend evidence ordering. Statistic magnitudes are not calibrated
 for comparison across different backends; use

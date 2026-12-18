@@ -1,7 +1,9 @@
 # exposomeSC: Cell-Type-Resolved Exposome-Wide Association Studies for Single-Cell RNA-seq
 
 Tests donor-level exposures for association with gene expression within
-cell types, with the donor as the unit of inference. Results are
+cell types, one exposure at a time, with the donor as the unit of
+inference: pseudobulk differential expression of a donor-level exposure,
+per cell type, in multi-donor single-cell RNA-seq. Results are
 associations; the package does not identify causal effects.
 
 ## Core analysis
@@ -12,8 +14,8 @@ associations; the package does not identify causal effects.
 
 - [`run_sc_exwas`](run_sc_exwas.md):
 
-  Cell-type-specific ExWAS via pseudobulk (edgeR, DESeq2 or voom-dream
-  backend)
+  Pseudobulk test of one exposure in each cell type (edgeR backend;
+  DESeq2, or limma-voom with fixed effects only, instead)
 
 - [`run_sc_exwas_pb_offset`](run_sc_exwas_pb_offset.md):
 
@@ -25,7 +27,8 @@ associations; the package does not identify causal effects.
 
 - [`run_multi_exwas`](run_multi_exwas.md):
 
-  Batch ExWAS across multiple exposures with global FDR
+  Several exposures tested in turn, with one adjustment across all of
+  them
 
 - [`donor_pseudobulk`](donor_pseudobulk.md):
 
@@ -35,11 +38,13 @@ associations; the package does not identify causal effects.
 
 - [`run_dose_response`](run_dose_response.md):
 
-  Polynomial dose-response (AIC selection)
+  Polynomial fits of expression on one exposure, optionally with
+  covariates, and an F-test of departure from linearity
 
 - [`run_dose_response_gam`](run_dose_response_gam.md):
 
-  GAM dose-response via mgcv
+  Smooth (GAM) fits of expression on one exposure via mgcv, optionally
+  with covariates
 
 - [`run_sc_mixture`](run_sc_mixture.md):
 
@@ -71,7 +76,8 @@ associations; the package does not identify causal effects.
 
 - [`estimate_power`](estimate_power.md):
 
-  Power/sample size calculator
+  Approximate power for a range of donor numbers (normal approximation
+  with a known dispersion)
 
 ## Composition
 

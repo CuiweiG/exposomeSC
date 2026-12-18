@@ -1,10 +1,11 @@
 # Cell-type-specific exposure dose-response analysis
 
-Fits linear and polynomial dose-response models for each gene within a
-cell type, testing whether the exposure-expression relationship is
-nonlinear. Linear exposure-response models are common, but some
-exposures, such as endocrine-disrupting chemicals, show non-monotonic
-dose responses (Vandenberg et al. 2012).
+Fits linear and polynomial models of each gene's pseudobulk log-CPM on
+one exposure within a cell type, by ordinary least squares and
+optionally with covariates, and gives for each gene an F-test of
+departure from linearity. Linear exposure-response models are common,
+but some exposures, such as endocrine-disrupting chemicals, show
+non-monotonic dose responses (Vandenberg et al. 2012).
 
 ## Usage
 
@@ -16,7 +17,8 @@ run_dose_response(
   celltype_col = "cell_type",
   target_genes = NULL,
   max_degree = 3L,
-  min_cells = 10L
+  min_cells = 10L,
+  covariates = NULL
 )
 ```
 
@@ -27,7 +29,9 @@ run_dose_response(
   A
   [`SingleCellExposomeExperiment`](SingleCellExposomeExperiment-class.md).
   Each cell's donor is read from the `colData` column named by
-  [`sampleColumn`](SCEE-accessors.md)`(x)`.
+  [`sampleColumn`](SCEE-accessors.md)`(x)`. The `"counts"` assay must
+  hold raw counts; a warning gives the share of its entries that are not
+  whole numbers.
 
 - exposure:
 
@@ -56,13 +60,25 @@ run_dose_response(
 
   Integer. Minimum cells per donor. Default 10.
 
+- covariates:
+
+  Character vector (optional). Donor-level columns of `exposureData(x)`
+  adjusted for: each enters every model as a linear term. Listing the
+  exposure here is an error. A covariate column that is collinear with
+  the exposure and the other covariates is dropped with a warning; the
+  numbers of donors needed, for the fit and for the cubic model, count
+  the covariates given, a dropped one included. An exposure that does
+  not vary among the donors in the fit, or varies too little relative to
+  its size to be told apart from a constant, is an error, with or
+  without covariates. Default `NULL`, no adjustment.
+
 ## Value
 
 A `DataFrame` with columns: gene, best_model ("linear", "quadratic",
 "cubic"), linear_coef, AIC_linear, AIC_best, p_nonlinear (F-test of
 `nonlinear_model` against the linear model), nonlinear_model, celltype,
 n_donors (donors with at least `min_cells` cells and a non-missing
-exposure; donors with a missing exposure are left out, with a message).
+exposure and covariates; other donors are left out, with a message).
 
 ## Details
 
@@ -81,7 +97,22 @@ AIC and is descriptive.
 be fitted (cubic when `max_degree = 3` and at least six donors are
 available, otherwise quadratic) against the linear model. It is fixed in
 advance and does not depend on the AIC selection, because testing the
-model chosen by AIC would overstate the evidence for nonlinearity.
+model chosen by AIC would overstate the evidence for nonlinearity. It is
+not adjusted for the number of genes tested.
+
+With `covariates`, each of the three models also has the covariates as
+linear terms, so `linear_coef`, the AIC values and `p_nonlinear` come
+from the adjusted models; the cubic model needs six donors more than
+covariates. The function returns these per-gene summaries of the fits
+and no fitted values, so no curve over the exposure. As the covariates
+enter linearly, the slope, the shape of the fit over the exposure and
+the test of nonlinearity do not depend on the values at which the
+covariates are held. A covariate column that is collinear with the
+exposure and the other covariates is dropped from each model, with a
+warning, and the fits are not adjusted for it. An exposure that does not
+vary among the donors in the fit, or varies too little relative to its
+size to be told apart from a constant, is an error, with or without
+covariates.
 
 ## References
 

@@ -44,9 +44,10 @@ The class, its construction and its accessors
 Donor-pseudobulk models within cell types, and the models and analyses
 built on them
 
-- [`run_sc_exwas()`](run_sc_exwas.md) : Run cell-type-specific ExWAS
-- [`run_multi_exwas()`](run_multi_exwas.md) : Run sc-ExWAS across
-  multiple exposures
+- [`run_sc_exwas()`](run_sc_exwas.md) : Pseudobulk test of one exposure
+  in each cell type
+- [`run_multi_exwas()`](run_multi_exwas.md) : Test several exposures in
+  turn, with one adjustment across them
 - [`run_interaction_test()`](run_interaction_test.md) : Test
   exposure-by-celltype interaction
 - [`run_sc_exwas_pb_offset()`](run_sc_exwas_pb_offset.md) : Donor

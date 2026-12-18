@@ -63,6 +63,8 @@ BiocManager::install("exposomeSC")
 ``` r
 
 library(exposomeSC)
+#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
+#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 library(SingleCellExperiment)
 x <- readRDS(system.file("extdata", "incov_pbmc_subset.rds",
     package = "exposomeSC"))
@@ -430,12 +432,13 @@ selected$feature
 ```
 
 `selection_method = "univariate"` keeps the features whose Spearman
-correlation with the exposure, given the covariates, passes a false
-discovery rate of 0.05 among the candidates that vary across the donors
-with a value of the exposure; `"stability"` selects by stability
-selection ([Meinshausen and Bühlmann 2010](#ref-meinshausen2010))
-instead. The call stops when fewer than three features are selected.
-`genes` names the candidate genes, as it names the nodes of
+correlation with the exposure, given the covariates, has a
+Benjamini-Hochberg adjusted p-value below 0.05 among the candidates that
+vary across the donors with a value of the exposure; `"stability"`
+selects by stability selection ([Meinshausen and Bühlmann
+2010](#ref-meinshausen2010)) instead. The call stops when fewer than
+three features are selected. `genes` names the candidate genes, as it
+names the nodes of
 [`run_celltype_network()`](../reference/run_celltype_network.md); fewer
 candidates leave fewer tests to adjust for.
 
@@ -517,7 +520,7 @@ sessionInfo()
 #>  [5] Seqinfo_1.4.0               IRanges_2.48.0             
 #>  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        
 #>  [9] generics_0.1.4              MatrixGenerics_1.26.0      
-#> [11] matrixStats_1.6.0           exposomeSC_0.99.4          
+#> [11] matrixStats_1.6.0           exposomeSC_0.99.5          
 #> [13] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):

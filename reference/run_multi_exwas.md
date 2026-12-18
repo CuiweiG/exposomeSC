@@ -1,8 +1,8 @@
-# Run sc-ExWAS across multiple exposures
+# Test several exposures in turn, with one adjustment across them
 
-Convenience wrapper that runs [`run_sc_exwas`](run_sc_exwas.md) for each
-exposure and combines results with a final global FDR correction across
-all exposures and cell types.
+Runs [`run_sc_exwas`](run_sc_exwas.md) for each exposure, one at a time,
+and combines the results with one Benjamini-Hochberg adjustment over the
+tests of all exposures, cell types and genes.
 
 ## Usage
 
@@ -26,7 +26,9 @@ run_multi_exwas(
   A
   [`SingleCellExposomeExperiment`](SingleCellExposomeExperiment-class.md).
   Each cell's donor is read from the `colData` column named by
-  [`sampleColumn`](SCEE-accessors.md)`(x)`.
+  [`sampleColumn`](SCEE-accessors.md)`(x)`. The `"counts"` assay must
+  hold raw counts; a warning, given once for the call, gives the share
+  of its entries that are not whole numbers.
 
 - exposures:
 
@@ -58,19 +60,22 @@ run_multi_exwas(
 
 - ...:
 
-  Further arguments of `run_sc_exwas`, such as `method` or `celltypes`.
-  An argument that `run_sc_exwas` does not accept is an error.
+  Further arguments of `run_sc_exwas`, such as `method`, `celltypes` or
+  `on_error`. An argument that `run_sc_exwas` does not accept is an
+  error.
 
 ## Value
 
-A `DataFrame` with all results combined and `padj_all` for global FDR
-across all tests. The `se` and `statistic` fields retain the selected
-backend's semantics: edgeR QL has numeric-`NA` coefficient standard
-errors and a signed square-root QL F statistic, whereas DESeq2 and
-voom-dream return their coefficient standard errors with Wald and
-moderated t statistics, respectively. The columns are those of
-[`run_sc_exwas`](run_sc_exwas.md) followed by `padj_all`;
-`metadata(result)$per_exposure` keeps the
+A `DataFrame` with all results combined and `padj_all`, the
+Benjamini-Hochberg adjustment over all exposures, cell types and genes;
+`padj` and `padj_global` are those of each exposure's own `run_sc_exwas`
+result and adjust within that exposure only. The `se` and `statistic`
+fields retain the selected backend's semantics: edgeR QL has
+numeric-`NA` coefficient standard errors and a signed square-root QL F
+statistic, whereas DESeq2 and voom-dream return their coefficient
+standard errors with Wald and moderated t statistics, respectively. The
+columns are those of [`run_sc_exwas`](run_sc_exwas.md) followed by
+`padj_all`; `metadata(result)$per_exposure` keeps the
 [`metadata()`](https://rdrr.io/pkg/S4Vectors/man/Annotated-class.html)
 (parameters and diagnostics) of each exposure's `run_sc_exwas` result.
 
@@ -78,11 +83,40 @@ moderated t statistics, respectively. The columns are those of
 
 If `run_sc_exwas` stops for one of the exposures, the call stops too,
 with an error that names the exposure, instead of leaving that exposure
-out of `padj_all`. A cell type that `run_sc_exwas` skips for an exposure
-with a warning, for example for too few donors with complete data, adds
-no tests to `padj_all`; the diagnostics in
+out of `padj_all`. This includes an error of the backend while it fits
+one cell type for that exposure. A cell type that `run_sc_exwas` skips
+for an exposure with a warning, for example for too few donors with
+complete data, adds no tests to `padj_all`; the diagnostics in
 `metadata(result)$per_exposure` list the cell types fitted for each
 exposure.
+
+With `on_error = "skip"`, a cell type for which the backend fails is
+left out for that exposure with a warning, and `padj_all` covers the
+fitted tests only. The cell types left out and the backend's messages
+are in the `failed_celltypes` element of that exposure's entry in
+`metadata(result)$per_exposure`.
+
+`padj_all` adjusts the p-values of the separate fits as one family. The
+tests of different exposures on the same donors use the same counts and
+are dependent; the Benjamini-Hochberg procedure keeps its bound under
+some kinds of dependence but not under all, and which kind holds here
+has not been shown. The details of [`run_sc_exwas`](run_sc_exwas.md) say
+what its p-values and their adjustments assume.
+
+The steps that do not depend on the exposure are done once and reused
+for the other exposures: the raw counts of each cell type are summed by
+donor once in the call, and the expression filter and the library sizes
+(the complete-transcriptome library sizes and TMM factors of the edgeR
+backend, the DESeq2 size factors, or the TMM factors of the voom-dream
+backend) once for each cell type and set of donors. An exposure that is
+missing for some donors leaves them out, and the filter and library
+sizes of the remaining donors are computed anew, unless an earlier
+exposure had the same donors. With `filter_method = "filterByExpr"` the
+edgeR filter uses the design, so it and the TMM factors are computed for
+each exposure. The results are those of separate `run_sc_exwas` calls.
+The pseudobulk counts of every cell type are kept until the call ends,
+so the call needs more memory than one `run_sc_exwas` call. The values
+of the `"counts"` assay are checked once, at the start.
 
 ## Examples
 

@@ -34,7 +34,9 @@ run_sc_exwas_glmm(
   A
   [`SingleCellExposomeExperiment`](SingleCellExposomeExperiment-class.md).
   Each cell's donor is read from the `colData` column named by
-  [`sampleColumn`](SCEE-accessors.md)`(x)`.
+  [`sampleColumn`](SCEE-accessors.md)`(x)`. The `"counts"` assay must
+  hold raw counts; a warning gives the share of its entries that are not
+  whole numbers.
 
 - exposure:
 
@@ -135,9 +137,11 @@ effect by a likelihood-ratio test (`anova` of the full versus the
 column-dropped model) – again not a Wald-normal test. This path is
 markedly more expensive (one `glmer.nb` refit per cell type per gene);
 for count data prefer the donor-level
-[`run_sc_exwas_pb_offset`](run_sc_exwas_pb_offset.md), which is
-calibration- equivalent and far faster (Lee & Han 2024). The `ddf`
-argument is ignored for `family = "nbinom"`.
+[`run_sc_exwas_pb_offset`](run_sc_exwas_pb_offset.md), which is far
+faster; Lee and Han (2024) report that pseudobulk models with proper
+offsets have the same statistical properties as such mixed models in
+single-cell case-control studies. The `ddf` argument is ignored for
+`family = "nbinom"`.
 
 **Missing values.** The cells of a donor whose exposure or a covariate
 is missing, and cells without a cell-type label, are left out, with a
@@ -146,10 +150,10 @@ models of a likelihood-ratio test use the same cells.
 
 ## Note
 
-Calibrate against a donor-permutation null, with the exposure permuted
-across donors, before quoting any type-I rate; Satterthwaite/KR control
-the finite-sample error only under the working model, so the empirical
-check is the headline.
+Before quoting any type-I rate, calibrate against fits with the exposure
+permuted among the donors, within any study or batch that the model
+adjusts for; Satterthwaite/KR control the finite-sample error only under
+the working model, so the empirical check is the headline.
 
 ## References
 

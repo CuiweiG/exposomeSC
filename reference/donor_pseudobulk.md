@@ -24,8 +24,10 @@ donor_pseudobulk(
 
   A
   [`SingleCellExposomeExperiment`](SingleCellExposomeExperiment-class.md)
-  with a `"counts"` assay. Each cell's donor is read from the `colData`
-  column named by [`sampleColumn`](SCEE-accessors.md)`(x)`.
+  with a `"counts"` assay of raw counts; a warning gives the share of
+  its entries that are not whole numbers. Each cell's donor is read from
+  the `colData` column named by
+  [`sampleColumn`](SCEE-accessors.md)`(x)`.
 
 - celltype_col:
 

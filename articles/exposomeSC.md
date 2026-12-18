@@ -86,6 +86,8 @@ BiocManager::install("exposomeSC")
 ``` r
 
 library(exposomeSC)
+#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
+#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 library(SingleCellExperiment)
 x <- readRDS(system.file("extdata", "hlca_airway_subset.rds",
     package = "exposomeSC"))
@@ -479,8 +481,9 @@ is not run here.
 
 [`run_multi_exwas()`](../reference/run_multi_exwas.md) runs the model
 for several exposures and adds `padj_all`, the adjustment across all
-exposures and cell types. Age is used here as a second donor variable;
-`celltypes` restricts the run to basal cells.
+exposures and cell types; `padj_global` stays the adjustment within each
+exposure. Age is used here as a second donor variable; `celltypes`
+restricts the run to basal cells.
 
 ``` r
 
@@ -594,7 +597,8 @@ least three cohorts. The airway data are one study; to show the
 function, the four donors measured with the 10x v2 chemistry and the
 eight measured with v3 are treated as two cohorts, each with too few
 donors for an analysis of its own, and the genes of the sets above are
-combined.
+combined. `min_donors` and `min_group_donors` are lowered below their
+defaults so that the cohorts are fitted at all.
 
 ``` r
 
@@ -605,7 +609,8 @@ cohorts <- list(
 )
 cohort_fits <- lapply(cohorts, function(cohort) {
     cohort_fit <- run_sc_exwas(cohort, exposure = "smoking",
-        method = "voom_dream", celltypes = "Basal", min_donors = 4L)
+        method = "voom_dream", celltypes = "Basal", min_donors = 4L,
+        min_group_donors = 2L)
     cohort_fit[cohort_fit$gene %in% unlist(gene_sets), ]
 })
 meta <- run_meta_exwas(cohort_fits, cohort_names = names(cohort_fits))
@@ -1080,7 +1085,7 @@ sessionInfo()
 #>  [5] Seqinfo_1.4.0               IRanges_2.48.0             
 #>  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        
 #>  [9] generics_0.1.4              MatrixGenerics_1.26.0      
-#> [11] matrixStats_1.6.0           exposomeSC_0.99.4          
+#> [11] matrixStats_1.6.0           exposomeSC_0.99.5          
 #> [13] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):

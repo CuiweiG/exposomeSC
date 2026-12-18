@@ -1,5 +1,201 @@
 # Changelog
 
+## exposomeSC 0.99.5
+
+### Changes that can alter results
+
+- [`run_sc_exwas()`](../reference/run_sc_exwas.md) stops when the
+  backend (edgeR, DESeq2 or voom-dream) fails for a cell type, with an
+  error that names the cell type and gives the backend’s message. It
+  used to leave the cell type out with a warning and adjust
+  `padj_global` over the remaining cell types, a smaller family than the
+  call asked for, without a record of this in the result. The new
+  argument `on_error = "skip"` leaves such a cell type out with a
+  warning that says so and lists it, with the backend’s message, in
+  `metadata(result)$failed_celltypes`. This change does not affect a
+  call in which the backend fails for no cell type. With the DESeq2 and
+  voom-dream backends, the calls that now stop include those with a cell
+  type whose design the backend cannot fit, such as one with as many
+  donors as coefficients; the edgeR backend skips such a cell type with
+  a warning, as before.
+- [`run_multi_exwas()`](../reference/run_multi_exwas.md) stops in the
+  same case, with an error that names the exposure and the cell type; it
+  used to leave the tests of that cell type out of `padj_all` with a
+  warning. It passes `on_error` on to
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md). With
+  `on_error = "skip"` the warning of each failed cell type is given once
+  per exposure; `padj_all` then covers the fitted tests only, as
+  [`?run_multi_exwas`](../reference/run_multi_exwas.md) states.
+- The DESeq2 and voom-dream backends of
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md) now make the
+  group-size, identifiability and collinearity checks of the edgeR
+  backend, through one helper that all three use: a cell type with fewer
+  than `min_group_donors` complete donors in a group of a binary
+  exposure, or whose exposure does not vary among its donors, is skipped
+  with a warning, and a covariate column that is collinear with the
+  exposure and the other covariates is dropped from that cell type’s
+  design with a warning. These backends used to fit a cell type with
+  small groups, and failed on a constant exposure or a collinear
+  covariate, which left the cell type out with a warning (and, with the
+  first change above, would stop the call). `min_group_donors` applies
+  to every backend and is recorded in `metadata(result)$parameters`, and
+  the diagnostics of every backend have `dropped_design_columns`. Only
+  the edgeR backend requires more than two residual degrees of freedom,
+  as [`?run_sc_exwas`](../reference/run_sc_exwas.md) states.
+- [`run_dose_response()`](../reference/run_dose_response.md) and
+  [`run_dose_response_gam()`](../reference/run_dose_response_gam.md)
+  stop when the exposure does not vary among the donors in the fit, or
+  varies too little relative to its size to be told apart from a
+  constant, with or without `covariates`;
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md) skips such a cell
+  type with a warning instead. Without `covariates`, which the previous
+  version did not have,
+  [`run_dose_response()`](../reference/run_dose_response.md) used to
+  return a row for each gene with `linear_coef` missing. Its
+  `p_nonlinear` was missing as well, unless a power of the exposure was
+  kept in place of the exposure itself: it then tested a linear trend,
+  and `best_model` could be `"quadratic"` or `"cubic"`.
+  [`run_dose_response_gam()`](../reference/run_dose_response_gam.md)
+  used to fit an exposure that varies too little, leaving it out of the
+  linear model, so that `R2_linear` was 0, and giving a `p_nonlinear`
+  that changed with the size of the values, at times with warnings from
+  mgcv; it refuses an exposure with fewer than four distinct values, as
+  before.
+- [`run_dose_response()`](../reference/run_dose_response.md) fits the
+  quadratic and cubic models to powers of the exposure less its mean
+  instead of raw powers. The models are the same, but for an exposure
+  that varies little around a large value the raw powers were so nearly
+  collinear that [`lm()`](https://rdrr.io/r/stats/lm.html) dropped some
+  of them without a message. For an exposure with a standard deviation
+  of about 1, adding 1000 to it made
+  [`lm()`](https://rdrr.io/r/stats/lm.html) drop the cubic term, so that
+  `p_nonlinear` tested the quadratic and `best_model` changed for some
+  genes; adding 10,000 made it drop the quadratic term as well, so that
+  `p_nonlinear` was missing and `best_model` was `"linear"` for every
+  gene. Results for such an exposure now match, to rounding, those for
+  the exposure less a constant; for other exposures they change only by
+  rounding.
+
+### Changes to arguments and outputs
+
+- [`run_dose_response()`](../reference/run_dose_response.md) and
+  [`run_dose_response_gam()`](../reference/run_dose_response_gam.md)
+  take `covariates`, columns of `exposureData(x)` that enter every model
+  as linear terms. The slope, the test of nonlinearity, the AIC and the
+  R² then come from the adjusted models; both functions return these
+  per-gene summaries of the fits and no fitted values. A covariate
+  column that is collinear with the exposure and the other covariates is
+  dropped from the models with a warning, as in
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md). Donors with a
+  missing covariate are left out with a message. Without `covariates`
+  the results are unchanged, except as described above.
+- The functions that sum the `"counts"` assay warn, once per call, when
+  it holds values that are not whole numbers, and give the share of such
+  entries; their help pages say that raw counts are expected. These are
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md),
+  [`run_multi_exwas()`](../reference/run_multi_exwas.md),
+  [`donor_pseudobulk()`](../reference/donor_pseudobulk.md),
+  [`run_dose_response()`](../reference/run_dose_response.md),
+  [`run_dose_response_gam()`](../reference/run_dose_response_gam.md),
+  [`run_interaction_test()`](../reference/run_interaction_test.md),
+  [`run_sc_mixture()`](../reference/run_sc_mixture.md),
+  [`run_mixture_qgcomp()`](../reference/run_mixture_qgcomp.md),
+  [`run_sc_exwas_pb_offset()`](../reference/run_sc_exwas_pb_offset.md),
+  [`run_sc_exwas_glmm()`](../reference/run_sc_exwas_glmm.md),
+  [`run_celltype_network()`](../reference/run_celltype_network.md),
+  [`run_exposure_network()`](../reference/run_exposure_network.md) and
+  [`run_cell_coupling()`](../reference/run_cell_coupling.md).
+  [`run_cell_coupling()`](../reference/run_cell_coupling.md) checks the
+  protein counts of its altExp as well, and names the altExp in that
+  warning.
+- [`run_multi_exwas()`](../reference/run_multi_exwas.md) sums the counts
+  of each cell type once in a call, and computes the expression filter
+  and the library sizes once for each cell type and set of donors,
+  instead of once for each exposure; an exposure that is missing for
+  other donors gets its own. Its results are those of separate
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md) calls. With
+  `filter_method = "filterByExpr"` the edgeR filter uses the design and
+  is still computed for each exposure.
+- `metadata(result)$parameters$backend_version` of
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md) records the versions
+  of edgeR and limma for every backend, and that of DESeq2 or
+  variancePartition when that backend runs. It used to record one
+  version for the edgeR and DESeq2 backends, and two for voom-dream.
+
+### Documentation
+
+- The README describes the package as pseudobulk differential expression
+  of a donor-level exposure, one exposure at a time, per cell type, and
+  says who it is for, gives the design limits of the code (numeric
+  donor-level covariates, one sample per donor, fixed effects only),
+  lists other packages for other designs and shows the output of its
+  first example.
+- [`?run_sc_exwas`](../reference/run_sc_exwas.md) and the README say
+  that standard errors, confidence intervals and
+  [`run_meta_exwas()`](../reference/run_meta_exwas.md) need the
+  voom-dream or DESeq2 backend, and that the voom-dream backend fits
+  fixed effects only.
+- Wording in the README, the Description and the help pages that
+  suggested an exposome-wide scan, a range of 50 to 1000 donors, or the
+  same analysis on another engine in the DESeq2 and voom-dream backends
+  is corrected. The dose-response functions are described as
+  least-squares and GAM fits, with per-gene tests that are not adjusted
+  across genes, and [`estimate_power()`](../reference/estimate_power.md)
+  as an approximation.
+- [`?run_sc_exwas`](../reference/run_sc_exwas.md) said that from edgeR
+  4.10.0 the quasi-likelihood fit gives the same result whether or not
+  the data hold the estimates of `estimateDisp()`. It now says that a
+  fit after `estimateDisp()` differs slightly, through the average
+  log-CPM that `estimateDisp()` stores.
+- The main help pages have concept entries: pseudobulk, differential
+  expression, exposome, ExWAS and cell type.
+- The meta-analysis example of the `exposomeSC` vignette lowers
+  `min_group_donors`, which the voom-dream backend now checks.
+- The vignette on permutations and power said that `padj` and
+  `padj_global` control the false discovery rate. It now calls both
+  Benjamini-Hochberg adjustments, as
+  [`?run_sc_exwas`](../reference/run_sc_exwas.md) already did, and both
+  now say what such an adjustment assumes: p-values of the tests without
+  an effect that are valid down to the smallest levels the adjustment
+  reads, and dependence of a kind the procedure allows. Both also say
+  that `padj` makes each cell type a family of its own, and that a list
+  of the genes called is a different family from that of the tests.
+  [`?run_sc_exwas`](../reference/run_sc_exwas.md) said that aggregation
+  avoids inflated Type I error rates; it now says that aggregation
+  removes pseudoreplication and that the p-values still rest on the
+  model of the backend. It also said without qualification that gene
+  filtering does not use the exposure; it now says this of the default
+  rules only, and that with `filter_method = "filterByExpr"` the
+  exposure enters the filter through the design.
+- [`?run_multi_exwas`](../reference/run_multi_exwas.md) and the package
+  help page spoke of one FDR, or a global FDR, across exposures. The
+  package help page now speaks of one adjustment.
+  [`?run_multi_exwas`](../reference/run_multi_exwas.md) names it as the
+  Benjamini-Hochberg adjustment `padj_all`, and says that `padj` and
+  `padj_global` in the combined table adjust within each exposure, and
+  that the tests of different exposures on the same donors are
+  dependent. The `exposomeSC` vignette now says the same of
+  `padj_global`.
+- The vignette on permutations and power says what the share of p-values
+  below 0.05 can and cannot show, that each permuted labelling goes
+  through the whole of [`run_sc_exwas()`](../reference/run_sc_exwas.md),
+  expression filter included, and that the exposure of donors from
+  several studies or batches is to be permuted within each.
+  [`?run_sc_exwas_pb_offset`](../reference/run_sc_exwas_pb_offset.md)
+  and [`?run_sc_exwas_glmm`](../reference/run_sc_exwas_glmm.md) ask for
+  the same permutation within studies or batches, and
+  [`?run_sc_exwas_glmm`](../reference/run_sc_exwas_glmm.md) gives the
+  properties of the offset model as those that Lee and Han (2024) report
+  for pseudobulk models with proper offsets, instead of calling it
+  calibration-equivalent.
+- [`?run_gsea`](../reference/run_gsea.md),
+  [`?run_exposure_network`](../reference/run_exposure_network.md),
+  [`?run_exposure_composition`](../reference/run_exposure_composition.md)
+  and the network tutorial name a Benjamini-Hochberg adjustment, or a
+  threshold on it, as such instead of as a false discovery rate;
+  [`?run_gsea`](../reference/run_gsea.md) says that its `padj_global` is
+  over all cell types and exposures.
+
 ## exposomeSC 0.99.4
 
 - The single-cell values of `incov_pbmc_subset` may now be used and

@@ -29,7 +29,7 @@ leaves out a donor with fewer than min_cells cells."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,9 @@ leaves out a donor with fewer than <code>min_cells</code> cells.</p>
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A <code><a href="SingleCellExposomeExperiment-class.html">SingleCellExposomeExperiment</a></code>. Each
 cell's donor is read from the <code>colData</code> column named by
-<code><a href="SCEE-accessors.html">sampleColumn</a>(x)</code>.</p></dd>
+<code><a href="SCEE-accessors.html">sampleColumn</a>(x)</code>. The <code>"counts"</code> assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers.</p></dd>
 
 
 <dt id="arg-exposure">exposure<a class="anchor" aria-label="anchor" href="#arg-exposure"></a></dt>
@@ -144,8 +146,9 @@ Pass <code>NULL</code> to use a plain <code>lapply</code>.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p>Report empirical calibration from a donor-permutation null, with the
-  exposure permuted across donors, before quoting any type-I rate.</p>
+    <p>Before quoting any type-I rate, report the empirical calibration
+  from fits with the exposure permuted among the donors, within any study
+  or batch that the model adjusts for.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

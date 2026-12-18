@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Cell-Type-Resolved Exposome-Wide Association Studies for Single-Cell RNA-seq">
-<meta name="description" content="Tests donor-level environmental exposures for association with gene expression within cell types in single-cell RNA-seq cohorts (single-cell exposome-wide association studies, sc-ExWAS). The package extends SingleCellExperiment to hold donor-level exposure measurements alongside the cells, and aggregates raw counts by donor and cell type so that the donor, not the cell, is the unit of inference (Squair et al. 2021 &lt;doi:10.1038/s41467-021-25960-2&gt;). The default analysis fits robust edgeR quasi-likelihood models with exposure-independent expression filtering, complete-transcriptome library sizes, design-rank checks and multiplicity correction across all genes and cell types; DESeq2 and voom-dream backends are also available. Further functions cover several exposures at once, donor-level cell-type composition, dose-response curves, exposure mixtures, meta-analysis across cohorts, power calculation, gene set testing with fgsea and imputation below the limit of detection. Exploratory functions estimate cross-omic networks within a cell type. All results are associations; the package does not identify causal effects.">
-<meta property="og:description" content="Tests donor-level environmental exposures for association with gene expression within cell types in single-cell RNA-seq cohorts (single-cell exposome-wide association studies, sc-ExWAS). The package extends SingleCellExperiment to hold donor-level exposure measurements alongside the cells, and aggregates raw counts by donor and cell type so that the donor, not the cell, is the unit of inference (Squair et al. 2021 &lt;doi:10.1038/s41467-021-25960-2&gt;). The default analysis fits robust edgeR quasi-likelihood models with exposure-independent expression filtering, complete-transcriptome library sizes, design-rank checks and multiplicity correction across all genes and cell types; DESeq2 and voom-dream backends are also available. Further functions cover several exposures at once, donor-level cell-type composition, dose-response curves, exposure mixtures, meta-analysis across cohorts, power calculation, gene set testing with fgsea and imputation below the limit of detection. Exploratory functions estimate cross-omic networks within a cell type. All results are associations; the package does not identify causal effects.">
+<meta name="description" content="Tests donor-level environmental exposures for association with gene expression within cell types in multi-donor single-cell RNA-seq: pseudobulk differential expression of a donor-level exposure, per cell type. As in an exposome-wide association study (ExWAS), each exposure is tested on its own; several exposures are tested in turn, with one multiplicity correction across them. The package extends SingleCellExperiment to hold donor-level exposure measurements alongside the cells, and aggregates raw counts by donor and cell type so that the donor, not the cell, is the unit of inference (Squair et al. 2021 &lt;doi:10.1038/s41467-021-25960-2&gt;). The default analysis fits robust edgeR quasi-likelihood models with exposure-independent expression filtering, complete-transcriptome library sizes, design-rank checks and multiplicity correction across all genes and cell types. DESeq2, or limma-voom through variancePartition with fixed effects only, can be used instead, with the same group-size, identifiability and collinearity checks (only the edgeR backend also requires more than two residual degrees of freedom) but their own gene filter and library sizes. Further functions cover donor-level cell-type composition, polynomial and smooth fits of expression on an exposure with a test of departure from linearity, exposure mixtures, meta-analysis across cohorts, an approximate power calculation, gene set testing with fgsea and imputation below the limit of detection. Exploratory functions estimate cross-omic networks within a cell type. All results are associations; the package does not identify causal effects.">
+<meta property="og:description" content="Tests donor-level environmental exposures for association with gene expression within cell types in multi-donor single-cell RNA-seq: pseudobulk differential expression of a donor-level exposure, per cell type. As in an exposome-wide association study (ExWAS), each exposure is tested on its own; several exposures are tested in turn, with one multiplicity correction across them. The package extends SingleCellExperiment to hold donor-level exposure measurements alongside the cells, and aggregates raw counts by donor and cell type so that the donor, not the cell, is the unit of inference (Squair et al. 2021 &lt;doi:10.1038/s41467-021-25960-2&gt;). The default analysis fits robust edgeR quasi-likelihood models with exposure-independent expression filtering, complete-transcriptome library sizes, design-rank checks and multiplicity correction across all genes and cell types. DESeq2, or limma-voom through variancePartition with fixed effects only, can be used instead, with the same group-size, identifiability and collinearity checks (only the edgeR backend also requires more than two residual degrees of freedom) but their own gene filter and library sizes. Further functions cover donor-level cell-type composition, polynomial and smooth fits of expression on an exposure with a test of departure from linearity, exposure mixtures, meta-analysis across cohorts, an approximate power calculation, gene set testing with fgsea and imputation below the limit of detection. Exploratory functions estimate cross-omic networks within a cell type. All results are associations; the package does not identify causal effects.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,33 +56,40 @@
   <main id="main" class="col-md-9"><div class="section level1" align="center">
 <div class="page-header"><h1 id="exposomesc">exposomeSC<a class="anchor" aria-label="anchor" href="#exposomesc"></a>
 </h1></div>
-<p><em>Study-aware, cell-type-resolved exposure association for population single-cell transcriptomes</em></p>
+<p><em>Pseudobulk differential expression of a donor-level exposure, per cell type, in multi-donor single-cell RNA-seq</em></p>
 <p><a href="https://bioconductor.org/packages/devel/bioc/html/exposomeSC.html" class="external-link"><img src="https://img.shields.io/badge/Bioconductor-devel-blue.svg" alt="Bioconductor devel"></a> <a href="https://doi.org/10.18129/B9.bioc.exposomeSC" class="external-link"><img src="https://img.shields.io/badge/DOI-10.18129%2FB9.bioc.exposomeSC-blue.svg" alt="DOI"></a> <a href="https://opensource.org/licenses/Artistic-2.0" class="external-link"><img src="https://img.shields.io/badge/License-Artistic--2.0-blue.svg" alt="License: Artistic-2.0"></a></p>
 </div>
 <div class="section level2">
 <h2 id="what-it-does">What it does<a class="anchor" aria-label="anchor" href="#what-it-does"></a>
 </h2>
-<p><code>exposomeSC</code> tests donor-level exposures against gene expression within a cell type, for single-cell RNA-seq cohorts in which each donor contributes many cells. The exposure is a property of the donor, so cells from one donor are measurements of the same unit rather than independent replicates. The package therefore aggregates raw counts by donor and cell type and fits a robust edgeR quasi-likelihood model per cell type, with the donor as the unit of inference.</p>
-<p>The case study the package was built around is smoking in the integrated Human Lung Cell Atlas, and a small part of those data is shipped with it. This README quotes no result; the tables and figures of the vignettes are computed from the shipped data when they are built.</p>
+<p><code>exposomeSC</code> tests a donor-level exposure, such as smoking status or the plasma level of a compound, for association with gene expression within each cell type of a single-cell RNA-seq cohort in which each donor contributes many cells. The exposure is a property of the donor, so cells from one donor are measurements of the same unit rather than independent replicates. The package therefore sums the raw counts of each donor and cell type and fits one model per cell type, by default a robust edgeR quasi-likelihood model, with the donor as the unit of inference. It tests one exposure at a time; <code><a href="reference/run_multi_exwas.html">run_multi_exwas()</a></code> tests several in turn and adjusts across all of them.</p>
+<p>It is written for an environmental-health or exposome analyst, or a single-cell analyst given a table of donor exposures, who has an annotated <code>SingleCellExperiment</code> with raw counts and asks which genes, in which cell types, vary with an exposure after adjustment for a few covariates.</p>
+<p>The current code has three design limits:</p>
+<ul>
+<li>exposures and covariates are columns of one numeric donor-by-variable matrix, so a factor with more than two levels has to be coded as numeric columns;</li>
+<li>each donor contributes one sample; repeated samples of a donor are not modelled;</li>
+<li>the pseudobulk models have fixed effects only: the voom-dream backend fits no random effect, so a batch or site enters as fixed covariate columns (the cell-level model of <code><a href="reference/run_sc_exwas_glmm.html">run_sc_exwas_glmm()</a></code> has random intercepts for the donor and for the donor within a cell type only).</li>
+</ul>
+<p>Standard errors, and so confidence intervals and <code><a href="reference/run_meta_exwas.html">run_meta_exwas()</a></code>, need <code>method = "voom_dream"</code> or <code>method = "DESeq2"</code>; the default edgeR backend reports <code>se</code> as <code>NA</code>.</p>
+<div class="section level3">
+<h3 id="when-another-tool-fits-better">When another tool fits better<a class="anchor" aria-label="anchor" href="#when-another-tool-fits-better"></a>
+</h3>
+<ul>
+<li>dreamlet, for repeated measures, batch or site random effects or multi-level factors: it fits precision-weighted linear mixed models to pseudobulk counts.</li>
+<li>muscat, for comparisons between groups or conditions: <code>pbDS()</code> runs edgeR, DESeq2 or limma per cluster with a design and a coefficient or contrast.</li>
+<li>
+<code>scran::pseudoBulkDGE()</code>, for an analysis inside the multi-sample workflow of <em>Orchestrating Single-Cell Analysis with Bioconductor</em>: it fits edgeR or voom per label with a formula design.</li>
+<li>crumblr or <code>speckle::propeller()</code>, for differences in cell-type composition rather than expression.</li>
+<li>rexposome or <code>tidyexposomics</code>, for exposome studies without single-cell data: they test exposures against health outcomes (rexposome) or omics data in a <code>MultiAssayExperiment</code> (<code>tidyexposomics</code>).</li>
+</ul>
+<p>The case study the package was built around is smoking in the integrated Human Lung Cell Atlas, and a small part of those data is shipped with it. The output in the next section is from one run of its code on that part; the tables and figures of the vignettes are computed from the shipped data when they are built.</p>
 </div>
-<div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
-</h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># From Bioconductor. Until Bioconductor 3.25 is released, exposomeSC is</span></span>
-<span><span class="co"># only in the development version, which needs R-devel:</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">require</a></span><span class="op">(</span><span class="st"><a href="https://bioconductor.github.io/BiocManager/" class="external-link">"BiocManager"</a></span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"BiocManager"</span><span class="op">)</span></span>
-<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"exposomeSC"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Development version from GitHub:</span></span>
-<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"CuiweiG/exposomeSC"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="a-first-analysis">A first analysis<a class="anchor" aria-label="anchor" href="#a-first-analysis"></a>
 </h2>
 <p>The package ships a small real data set: 352 tracheal epithelial cells from 12 donors of the Human Lung Cell Atlas, six heavy smokers and six never smokers, with up to 10 basal, secretory and multiciliated-lineage cells per donor. <code><a href="reference/hlca_airway_subset.html">?hlca_airway_subset</a></code> gives its source, licence and selection rule. The data set shows how the functions are called on real counts; with 12 donors and at most 10 cells per donor and cell type it is far too small to support conclusions about smoking. A second real data set, <code><a href="reference/incov_pbmc_subset.html">?incov_pbmc_subset</a></code>, holds blood cells of 43 patients with their surface proteins, plasma metabolites and plasma levels of exogenous compounds, for the functions that need those.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/CuiweiG/exposomeSC" class="external-link">exposomeSC</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">scee</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"hlca_airway_subset.rds"</span>,</span>
@@ -95,8 +102,55 @@
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">pvalue</span><span class="op">)</span>,</span>
 <span>         <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gene"</span>, <span class="st">"celltype"</span>, <span class="st">"log2FC"</span>, <span class="st">"statistic"</span>, <span class="st">"pvalue"</span>, <span class="st">"padj_global"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
+<p>With R 4.6.1, edgeR 4.99.10 and limma 3.99.3, <code>scee</code> and the last call print:</p>
+<pre class="text"><code>class: SingleCellExposomeExperiment
+dim: 20111 352
+metadata(1): source
+assays(1): counts
+rownames(20111): ENSG00000000003 ENSG00000000419 ... ENSG00000283103
+  ENSG00000283125
+rowData names(1): symbol
+colnames(352): TCTTCCTTCAGAGCAG_T101 CTACTATCAACGGGTA_T101 ...
+  CCTCTAGAGCAAGCCA_T90 CCTCATGGTCTACATG_T90
+colData names(4): donor_id cell_type assay hlca_donor_id
+reducedDimNames(0):
+mainExpName: NULL
+altExpNames(0):
+exposureData(12 samples x 4 exposures): smoking, chemistry_v3, age, sex_male
+sampleColumn: donor_id
+
+DataFrame with 6 rows and 6 columns
+             gene              celltype    log2FC statistic      pvalue
+      &lt;character&gt;           &lt;character&gt; &lt;numeric&gt; &lt;numeric&gt;   &lt;numeric&gt;
+1 ENSG00000115590                 Basal   2.96110   6.37915 5.17735e-07
+2 ENSG00000130164 Multiciliated lineage   1.33962   6.01446 1.52521e-06
+3 ENSG00000231683 Multiciliated lineage   2.30558   5.79025 1.98558e-06
+4 ENSG00000138061                 Basal   5.97497   6.43537 2.86266e-06
+5 ENSG00000151338 Multiciliated lineage   2.05317   5.50351 5.04406e-06
+6 ENSG00000148965             Secretory  -3.46544  -5.41085 8.61588e-06
+  padj_global
+    &lt;numeric&gt;
+1   0.0170283
+2   0.0217686
+3   0.0217686
+4   0.0235382
+5   0.0331798
+6   0.0472294</code></pre>
 <p>The object was made by <code><a href="reference/build_scee.html">build_scee()</a></code>, which checks that every donor in the cells has a row in the exposure matrix and that every row belongs to a donor with cells; the script that made the file checks that its counts are non-negative whole numbers. <code><a href="reference/run_sc_exwas.html">run_sc_exwas()</a></code> returns one row per gene and cell type, with <code>padj_global</code> adjusted across the whole gene-by-cell-type family.</p>
 <p>For the default edgeR backend, <code>se</code> is <code>NA</code> by design: the quasi-likelihood F test supplies no coefficient standard error, and <code>statistic</code> is the signed square root of that F statistic, a ranking quantity rather than a Wald statistic.</p>
+</div>
+<div class="section level2">
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># From Bioconductor. Until Bioconductor 3.25 is released, exposomeSC is</span></span>
+<span><span class="co"># only in the development version, which needs R-devel:</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">require</a></span><span class="op">(</span><span class="st"><a href="https://bioconductor.github.io/BiocManager/" class="external-link">"BiocManager"</a></span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"BiocManager"</span><span class="op">)</span></span>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"exposomeSC"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Development version from GitHub:</span></span>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"CuiweiG/exposomeSC"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="what-the-estimate-is">What the estimate is<a class="anchor" aria-label="anchor" href="#what-the-estimate-is"></a>
@@ -111,7 +165,7 @@
 <li>checks group support, design rank and numerical estimability; and</li>
 <li>adjusts across the full feature-by-cell-type hypothesis family.</li>
 </ol>
-<p>The functions sum the counts as they are given and do not check that they are raw: counts that were normalised or corrected beforehand are summed like any others, and the models are then not the ones described here.</p>
+<p>The functions sum the counts as they are given. When the counts assay holds values that are not whole numbers, as after normalisation, they warn and give the share of such values; counts that were corrected but kept whole are not detected. In both cases the models are not the ones described here.</p>
 <p>Cell-type composition is a separate relative-composition outcome. It is not an offset for the primary expression estimand, and captured cell proportions are not absolute tissue abundance.</p>
 </div>
 <div class="section level2">
@@ -136,12 +190,13 @@
 <tr>
 <td>Primary analysis</td>
 <td>
-<code><a href="reference/run_sc_exwas.html">run_sc_exwas()</a></code> (edgeR, DESeq2 or voom-dream backends), <code><a href="reference/donor_pseudobulk.html">donor_pseudobulk()</a></code>, <code><a href="reference/run_sc_exwas_pb_offset.html">run_sc_exwas_pb_offset()</a></code>, <code><a href="reference/run_multi_exwas.html">run_multi_exwas()</a></code>, <code><a href="reference/run_sc_exwas_glmm.html">run_sc_exwas_glmm()</a></code>, <code><a href="reference/run_meta_exwas.html">run_meta_exwas()</a></code>
+<code><a href="reference/run_sc_exwas.html">run_sc_exwas()</a></code> (edgeR backend; DESeq2, or limma-voom with fixed effects only, instead), <code><a href="reference/donor_pseudobulk.html">donor_pseudobulk()</a></code>, <code><a href="reference/run_sc_exwas_pb_offset.html">run_sc_exwas_pb_offset()</a></code>, <code><a href="reference/run_multi_exwas.html">run_multi_exwas()</a></code>, <code><a href="reference/run_sc_exwas_glmm.html">run_sc_exwas_glmm()</a></code>, <code><a href="reference/run_meta_exwas.html">run_meta_exwas()</a></code>
 </td>
 </tr>
 <tr>
 <td>Design</td>
-<td><code><a href="reference/estimate_power.html">estimate_power()</a></code></td>
+<td>
+<code><a href="reference/estimate_power.html">estimate_power()</a></code> (approximate: normal distribution, known dispersion)</td>
 </tr>
 <tr>
 <td>Exposure modelling</td>
@@ -207,14 +262,14 @@
 </table>
 <p>The example data set shipped with the package, <code>inst/extdata/hlca_airway_subset.rds</code>, is taken from this file: 352 cells of 12 donors of its study <code>Seibold_2020</code>, which is <a href="https://doi.org/10.1038/s41467-020-16239-z" class="external-link">Goldfarbmuren <em>et al.</em>, <em>Nature Communications</em> (2020)</a>. <code>inst/scripts/make_hlca_airway_subset.R</code> checks the size and the SHA-256 of the H5AD and makes the subset from it; cells and genes are selected and the counts are unchanged. The subset is redistributed under the same CC BY 4.0 licence.</p>
 <p>The scripts that prepare the full ever- versus never-smoking analysis object are installed with the package, in the directory that <code>system.file("scripts", package = "exposomeSC")</code> returns. <code>fetch_hlca.R</code> rejects a missing raw layer, a changed asset size, and non-finite, negative or non-integer values. Each script takes the paths of its inputs and of its output as arguments; <code>create_hlca_input_manifest.R</code> takes first the directory, here <code>.</code>, in which it writes <code>hlca_input_manifest.rds</code> and <code>hlca_input_manifest.csv</code>. With the pinned H5AD downloaded as <code>hlca_core.h5ad</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="va">scripts</span><span class="op">=</span><span class="va">$(</span><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'cat(system.file("scripts", package = "exposomeSC"))'</span><span class="va">)</span></span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/fetch_hlca.R"</span> hlca_core.h5ad hlca_smoking_scee.rds</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/extract_hlca_design_metadata.R"</span> hlca_core.h5ad <span class="dt">\</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>    hlca_design_metadata.rds</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/extract_hlca_feature_metadata.R"</span> hlca_core.h5ad <span class="dt">\</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>    hlca_feature_metadata.rds</span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/create_hlca_input_manifest.R"</span> . hlca_core.h5ad <span class="dt">\</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>    hlca_smoking_scee.rds hlca_design_metadata.rds hlca_feature_metadata.rds</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="va">scripts</span><span class="op">=</span><span class="va">$(</span><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'cat(system.file("scripts", package = "exposomeSC"))'</span><span class="va">)</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/fetch_hlca.R"</span> hlca_core.h5ad hlca_smoking_scee.rds</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/extract_hlca_design_metadata.R"</span> hlca_core.h5ad <span class="dt">\</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>    hlca_design_metadata.rds</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/extract_hlca_feature_metadata.R"</span> hlca_core.h5ad <span class="dt">\</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>    hlca_feature_metadata.rds</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="ex">Rscript</span> <span class="st">"</span><span class="va">$scripts</span><span class="st">/create_hlca_input_manifest.R"</span> . hlca_core.h5ad <span class="dt">\</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>    hlca_smoking_scee.rds hlca_design_metadata.rds hlca_feature_metadata.rds</span></code></pre></div>
 <p>The scripts need rhdf5, zellkonverter, AnnotationDbi, org.Hs.eg.db and digest, which the package itself does not depend on.</p>
 </div>
 <div class="section level2">

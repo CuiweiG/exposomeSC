@@ -17,7 +17,7 @@ Bioconductor tools, inspected, or plotted."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,8 @@ Bioconductor tools, inspected, or plotted.</p>
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A <code><a href="SingleCellExposomeExperiment-class.html">SingleCellExposomeExperiment</a></code> with a
-<code>"counts"</code> assay. Each cell's donor is read from the
+<code>"counts"</code> assay of raw counts; a warning gives the share of its
+entries that are not whole numbers. Each cell's donor is read from the
 <code>colData</code> column named by <code><a href="SCEE-accessors.html">sampleColumn</a>(x)</code>.</p></dd>
 
 

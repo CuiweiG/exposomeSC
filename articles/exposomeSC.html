@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@
       <h1>Exposure associations in single-cell data with exposomeSC</h1>
                         <h4 data-toc-skip class="author">Cuiwei Gao</h4>
             
-            <h4 data-toc-skip class="date">17 December 2026</h4>
+            <h4 data-toc-skip class="date">18 December 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/CuiweiG/exposomeSC/blob/main/vignettes/exposomeSC.Rmd" class="external-link"><code>vignettes/exposomeSC.Rmd</code></a></small>
       <div class="d-none name"><code>exposomeSC.Rmd</code></div>
@@ -146,6 +146,8 @@ permutation.</p>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/CuiweiG/exposomeSC" class="external-link">exposomeSC</a></span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by</span></span>
+<span><span class="co">#&gt; 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/drisso/SingleCellExperiment" class="external-link">SingleCellExperiment</a></span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"hlca_airway_subset.rds"</span>,</span>
 <span>    package <span class="op">=</span> <span class="st">"exposomeSC"</span><span class="op">)</span><span class="op">)</span></span>
@@ -500,7 +502,8 @@ on these data and is not run here.</p>
 </h2>
 <p><code><a href="../reference/run_multi_exwas.html">run_multi_exwas()</a></code> runs the model for several exposures
 and adds <code>padj_all</code>, the adjustment across all exposures and
-cell types. Age is used here as a second donor variable;
+cell types; <code>padj_global</code> stays the adjustment within each
+exposure. Age is used here as a second donor variable;
 <code>celltypes</code> restricts the run to basal cells.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_multi_exwas.html">run_multi_exwas</a></span><span class="op">(</span><span class="va">x</span>, exposures <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smoking"</span>, <span class="st">"age"</span><span class="op">)</span>,</span>
@@ -600,7 +603,9 @@ random-effects synthesis (<code>method = "random"</code>) needs at least
 three cohorts. The airway data are one study; to show the function, the
 four donors measured with the 10x v2 chemistry and the eight measured
 with v3 are treated as two cohorts, each with too few donors for an
-analysis of its own, and the genes of the sets above are combined.</p>
+analysis of its own, and the genes of the sets above are combined.
+<code>min_donors</code> and <code>min_group_donors</code> are lowered
+below their defaults so that the cohorts are fitted at all.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">v3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/BiocGenerics/man/row_colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="fu"><a href="../reference/SCEE-accessors.html">exposureData</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="../reference/SCEE-accessors.html">exposureData</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">[</span>, <span class="st">"chemistry_v3"</span><span class="op">]</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span></span>
 <span><span class="va">cohorts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -609,7 +614,8 @@ analysis of its own, and the genes of the sets above are combined.</p>
 <span><span class="op">)</span></span>
 <span><span class="va">cohort_fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/BiocGenerics/man/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">cohorts</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cohort</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">cohort_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_sc_exwas.html">run_sc_exwas</a></span><span class="op">(</span><span class="va">cohort</span>, exposure <span class="op">=</span> <span class="st">"smoking"</span>,</span>
-<span>        method <span class="op">=</span> <span class="st">"voom_dream"</span>, celltypes <span class="op">=</span> <span class="st">"Basal"</span>, min_donors <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
+<span>        method <span class="op">=</span> <span class="st">"voom_dream"</span>, celltypes <span class="op">=</span> <span class="st">"Basal"</span>, min_donors <span class="op">=</span> <span class="fl">4L</span>,</span>
+<span>        min_group_donors <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span>    <span class="va">cohort_fit</span><span class="op">[</span><span class="va">cohort_fit</span><span class="op">$</span><span class="va">gene</span> <span class="op"><a href="https://rdrr.io/pkg/BiocGenerics/man/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/pkg/BiocGenerics/man/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">gene_sets</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="va">meta</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_meta_exwas.html">run_meta_exwas</a></span><span class="op">(</span><span class="va">cohort_fits</span>, cohort_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">cohort_fits</span><span class="op">)</span><span class="op">)</span></span>
@@ -1044,7 +1050,7 @@ packages directly.</p>
 <span><span class="co">#&gt;  [5] Seqinfo_1.4.0               IRanges_2.48.0             </span></span>
 <span><span class="co">#&gt;  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        </span></span>
 <span><span class="co">#&gt;  [9] generics_0.1.4              MatrixGenerics_1.26.0      </span></span>
-<span><span class="co">#&gt; [11] matrixStats_1.6.0           exposomeSC_0.99.4          </span></span>
+<span><span class="co">#&gt; [11] matrixStats_1.6.0           exposomeSC_0.99.5          </span></span>
 <span><span class="co">#&gt; [13] BiocStyle_2.42.0           </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>

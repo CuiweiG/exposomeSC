@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@
       <h1>Checking a result: permutations, backends and power</h1>
                         <h4 data-toc-skip class="author">Cuiwei Gao</h4>
             
-            <h4 data-toc-skip class="date">17 December 2026</h4>
+            <h4 data-toc-skip class="date">18 December 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/CuiweiG/exposomeSC/blob/main/vignettes/permutation-and-power.Rmd" class="external-link"><code>vignettes/permutation-and-power.Rmd</code></a></small>
       <div class="d-none name"><code>permutation-and-power.Rmd</code></div>
@@ -104,6 +104,8 @@ They show how each check is done and what it can and cannot tell.</p>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/CuiweiG/exposomeSC" class="external-link">exposomeSC</a></span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by</span></span>
+<span><span class="co">#&gt; 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/drisso/SingleCellExperiment" class="external-link">SingleCellExperiment</a></span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"hlca_airway_subset.rds"</span>,</span>
 <span>    package <span class="op">=</span> <span class="st">"exposomeSC"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -132,8 +134,11 @@ pipeline returns on these counts in that case. A single shuffled
 labelling is not unrelated to the observed one, though: some donors keep
 their own status, and a difference between smokers and never smokers
 passes in part into the shuffled comparison.</p>
-<p>The model adjusts for the 10x chemistry, and the status is permuted
-within each chemistry, so that the two chemistries keep their numbers of
+<p>When the donors come from several studies or batches and the model
+adjusts for them, the exposure should be permuted within each study or
+batch, so that each keeps its own set of exposure values. Here the model
+adjusts for the 10x chemistry, and the status is permuted within each
+chemistry, so that the two chemistries keep their numbers of
 smokers:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/SCEE-accessors.html">exposureData</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -298,6 +303,16 @@ and what would be wrong is to read it as an effect of the status.</p>
 between 0.034 and 0.061 of their p-values are below 0.05. A test that
 called many genes for most labellings would be suspect; that is the
 failure this check can find.</li>
+<li>The share of p-values below 0.05 describes the p-values at that
+level only. Calls depend on far smaller ones, and the two can disagree:
+a share close to 0.05 does not show that very small p-values are as rare
+as they should be when the exposure has no effect.</li>
+<li>Each labelling goes through the whole of
+<code><a href="../reference/run_sc_exwas.html">run_sc_exwas()</a></code>, the expression filter included. The default
+filter does not use the exposure, but with
+<code>filter_method = "filterByExpr"</code> the filter uses the design,
+and a check that kept the genes of the observed analysis would leave
+this step out.</li>
 <li>Calls come together, because genes are correlated. The number of
 calls in one labelling therefore says little, and the number of
 labellings with any call is the better summary.</li>
@@ -375,13 +390,28 @@ all tested genes and cell types.</p>
 <span><span class="co">#&gt;   Basal                     0     2</span></span>
 <span><span class="co">#&gt;   Multiciliated lineage     0     4</span></span>
 <span><span class="co">#&gt;   Secretory                 1     0</span></span></code></pre></div>
-<p>The two are answers to different questions. <code>padj</code>
-controls the false discovery rate among the calls of one cell type,
-taken alone. <code>padj_global</code> controls it among all calls of the
-analysis, which is what a list of calls across cell types needs. Neither
-is uniformly the stricter one: a gene can pass the threshold of the
-larger family without passing that of its own cell type, when other cell
-types contribute many small p-values.</p>
+<p>The two are answers to different questions. <code>padj</code> is the
+Benjamini-Hochberg adjustment over the genes of one cell type, taken
+alone; <code>padj_global</code> is the same adjustment over all tests of
+the analysis, which is what a list of calls across cell types needs.
+Neither is uniformly the stricter one: a gene can pass the threshold of
+the larger family without passing that of its own cell type, when other
+cell types contribute many small p-values.</p>
+<p>Either adjustment is guaranteed to keep the expected share of false
+calls in its family at or below the threshold when the p-values of the
+tests without an effect are valid down to the levels that it compares
+them with, the smallest of which is the threshold divided by the number
+of tests in the family, and when their dependence is of a kind that the
+procedure allows. Nothing in the result shows that this holds for a
+given data set; the permutations above are one way to look for a
+failure. <code>padj</code> makes each cell type a family of its own, so
+the lists of several cell types read together are several families, and
+a false call in at least one of them is more likely than in any one.</p>
+<p>Both adjustments count tests, one for each gene and cell type. A list
+of the genes called in any cell type is another family: a gene with an
+effect in several cell types adds several true calls to the count but
+one gene to the list, so the share of false genes in the list can be
+larger than the share of false calls.</p>
 </div>
 <div class="section level2">
 <h2 id="how-many-donors">How many donors<a class="anchor" aria-label="anchor" href="#how-many-donors"></a>
@@ -458,7 +488,7 @@ do not add to <code>n_donors</code>.</p>
 <span><span class="co">#&gt;  [5] Seqinfo_1.4.0               IRanges_2.48.0             </span></span>
 <span><span class="co">#&gt;  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        </span></span>
 <span><span class="co">#&gt;  [9] generics_0.1.4              MatrixGenerics_1.26.0      </span></span>
-<span><span class="co">#&gt; [11] matrixStats_1.6.0           exposomeSC_0.99.4          </span></span>
+<span><span class="co">#&gt; [11] matrixStats_1.6.0           exposomeSC_0.99.5          </span></span>
 <span><span class="co">#&gt; [13] BiocStyle_2.42.0           </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>

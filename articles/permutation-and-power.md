@@ -37,6 +37,8 @@ BiocManager::install("exposomeSC")
 ``` r
 
 library(exposomeSC)
+#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
+#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 library(SingleCellExperiment)
 x <- readRDS(system.file("extdata", "hlca_airway_subset.rds",
     package = "exposomeSC"))
@@ -70,9 +72,11 @@ unrelated to the observed one, though: some donors keep their own
 status, and a difference between smokers and never smokers passes in
 part into the shuffled comparison.
 
-The model adjusts for the 10x chemistry, and the status is permuted
-within each chemistry, so that the two chemistries keep their numbers of
-smokers:
+When the donors come from several studies or batches and the model
+adjusts for them, the exposure should be permuted within each study or
+batch, so that each keeps its own set of exposure values. Here the model
+adjusts for the 10x chemistry, and the status is permuted within each
+chemistry, so that the two chemistries keep their numbers of smokers:
 
 ``` r
 
@@ -255,6 +259,16 @@ what would be wrong is to read it as an effect of the status.
   between 0.034 and 0.061 of their p-values are below 0.05. A test that
   called many genes for most labellings would be suspect; that is the
   failure this check can find.
+- The share of p-values below 0.05 describes the p-values at that level
+  only. Calls depend on far smaller ones, and the two can disagree: a
+  share close to 0.05 does not show that very small p-values are as rare
+  as they should be when the exposure has no effect.
+- Each labelling goes through the whole of
+  [`run_sc_exwas()`](../reference/run_sc_exwas.md), the expression
+  filter included. The default filter does not use the exposure, but
+  with `filter_method = "filterByExpr"` the filter uses the design, and
+  a check that kept the genes of the observed analysis would leave this
+  step out.
 - Calls come together, because genes are correlated. The number of calls
   in one labelling therefore says little, and the number of labellings
   with any call is the better summary.
@@ -339,13 +353,30 @@ table(celltype = full$celltype, padj = full$padj < 0.05,
 #>   Secretory                 1     0
 ```
 
-The two are answers to different questions. `padj` controls the false
-discovery rate among the calls of one cell type, taken alone.
-`padj_global` controls it among all calls of the analysis, which is what
-a list of calls across cell types needs. Neither is uniformly the
-stricter one: a gene can pass the threshold of the larger family without
-passing that of its own cell type, when other cell types contribute many
-small p-values.
+The two are answers to different questions. `padj` is the
+Benjamini-Hochberg adjustment over the genes of one cell type, taken
+alone; `padj_global` is the same adjustment over all tests of the
+analysis, which is what a list of calls across cell types needs. Neither
+is uniformly the stricter one: a gene can pass the threshold of the
+larger family without passing that of its own cell type, when other cell
+types contribute many small p-values.
+
+Either adjustment is guaranteed to keep the expected share of false
+calls in its family at or below the threshold when the p-values of the
+tests without an effect are valid down to the levels that it compares
+them with, the smallest of which is the threshold divided by the number
+of tests in the family, and when their dependence is of a kind that the
+procedure allows. Nothing in the result shows that this holds for a
+given data set; the permutations above are one way to look for a
+failure. `padj` makes each cell type a family of its own, so the lists
+of several cell types read together are several families, and a false
+call in at least one of them is more likely than in any one.
+
+Both adjustments count tests, one for each gene and cell type. A list of
+the genes called in any cell type is another family: a gene with an
+effect in several cell types adds several true calls to the count but
+one gene to the list, so the share of false genes in the list can be
+larger than the share of false calls.
 
 ## How many donors
 
@@ -426,7 +457,7 @@ sessionInfo()
 #>  [5] Seqinfo_1.4.0               IRanges_2.48.0             
 #>  [7] S4Vectors_0.52.1            BiocGenerics_0.60.1        
 #>  [9] generics_0.1.4              MatrixGenerics_1.26.0      
-#> [11] matrixStats_1.6.0           exposomeSC_0.99.4          
+#> [11] matrixStats_1.6.0           exposomeSC_0.99.5          
 #> [13] BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):

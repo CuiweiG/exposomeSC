@@ -35,7 +35,9 @@ run_sc_exwas_pb_offset(
   A
   [`SingleCellExposomeExperiment`](SingleCellExposomeExperiment-class.md).
   Each cell's donor is read from the `colData` column named by
-  [`sampleColumn`](SCEE-accessors.md)`(x)`.
+  [`sampleColumn`](SCEE-accessors.md)`(x)`. The `"counts"` assay must
+  hold raw counts; a warning gives the share of its entries that are not
+  whole numbers.
 
 - exposure:
 
@@ -81,8 +83,9 @@ least three donors with cells.
 
 ## Note
 
-Report empirical calibration from a donor-permutation null, with the
-exposure permuted across donors, before quoting any type-I rate.
+Before quoting any type-I rate, report the empirical calibration from
+fits with the exposure permuted among the donors, within any study or
+batch that the model adjusts for.
 
 ## References
 

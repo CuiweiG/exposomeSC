@@ -113,8 +113,8 @@ A `DataFrame` with one HC3-adjusted cell-type-versus-rest log-ratio
 contrast per supported cell type. `metadata(result)` stores the partial
 Pillai omnibus test, support audit, design diagnostics, and the
 donor-level model matrices used for inference. `padj` is the Holm
-family-wise adjusted p-value; `padj_bh` is supplied as a secondary
-false-discovery-rate summary.
+family-wise adjusted p-value; `padj_bh` is the Benjamini-Hochberg
+adjustment of the same p-values, supplied as a secondary summary.
 
 ## Details
 

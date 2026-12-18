@@ -11,7 +11,7 @@ independence network for a specified cell type."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">exposomeSC</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,9 @@ independence network for a specified cell type.</p>
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p><code><a href="SingleCellExposomeExperiment-class.html">SingleCellExposomeExperiment</a></code>. Each
 cell's donor is read from the <code>colData</code> column named by
-<code><a href="SCEE-accessors.html">sampleColumn</a>(x)</code>.</p></dd>
+<code><a href="SCEE-accessors.html">sampleColumn</a>(x)</code>. The <code>"counts"</code> assay must hold raw
+counts; a warning gives the share of its entries that are not whole
+numbers. With <code>precomputed_network</code> the counts are not read.</p></dd>
 
 
 <dt id="arg-metabolites">metabolites<a class="anchor" aria-label="anchor" href="#arg-metabolites"></a></dt>

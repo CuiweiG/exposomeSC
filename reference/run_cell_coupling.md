@@ -32,7 +32,10 @@ run_cell_coupling(
   A `SingleCellExposomeExperiment` object. Each cell's donor is read
   from the `colData` column named by
   [`sampleColumn`](SCEE-accessors.md)`(x)`. Must contain an altExp named
-  `altexp_name` with cell-level protein counts.
+  `altexp_name` with cell-level protein counts. The `"counts"` assay,
+  and that of the altExp, must hold raw counts; a warning gives the
+  share of its entries that are not whole numbers, and names the altExp
+  when it is about the assay of the altExp.
 
 - genes:
 

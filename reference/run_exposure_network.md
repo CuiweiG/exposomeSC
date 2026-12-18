@@ -36,7 +36,9 @@ run_exposure_network(
 
   [`SingleCellExposomeExperiment`](SingleCellExposomeExperiment-class.md).
   Each cell's donor is read from the `colData` column named by
-  [`sampleColumn`](SCEE-accessors.md)`(x)`.
+  [`sampleColumn`](SCEE-accessors.md)`(x)`. The `"counts"` assay must
+  hold raw counts; a warning gives the share of its entries that are not
+  whole numbers.
 
 - metabolites:
 
@@ -80,7 +82,8 @@ run_exposure_network(
 
 - fdr_threshold:
 
-  Numeric; FDR threshold for univariate selection. Default 0.05.
+  Numeric; threshold on the Benjamini-Hochberg adjusted p-value for
+  univariate selection. Default 0.05.
 
 - pi_threshold:
 
