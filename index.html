@@ -82,7 +82,7 @@
 <p align="center">
 <img src="reference/figures/readme_donor_unit.png" width="100%" alt="Expression of one gene in single cells and in donor sums, and the test results of each cell type, in the airway example data"></p>
 <blockquote>
-<p><strong>Figure 1 | The donor is the unit of analysis.</strong> The first analysis below, run on the 352 airway cells of the shipped data set. (<strong>a</strong>) <em>IL1R2</em>, the gene with the smallest <em>p</em>-value in basal cells. Each grey point is one of the 120 basal cells, ten from each of the 12 donors, and in 95 of them the gene has a count of zero; each large point is a donor’s summed counts, as counts per million. <code><a href="reference/run_sc_exwas.html">run_sc_exwas()</a></code> models these 12 donor sums, six against six, not the cells. (<strong>b</strong>) The test of each gene in each cell type, 10,708 to 11,139 genes per cell type; the seven labelled genes have a <code>padj_global</code> below 0.05. With 12 donors the data set shows how the functions work and supports no conclusion about smoking. The figure is drawn by <code>inst/scripts/make_readme_figure.R</code>.</p>
+<p><strong>Figure 1 | The donor is the unit of analysis.</strong> The first analysis below, run on the 352 airway cells of the shipped data set. (<strong>a</strong>) <em>IL1R2</em>, the gene with the smallest <em>p</em>-value in basal cells. Each grey point is one of the 120 basal cells, ten from each of the 12 donors, and in 95 of them the gene has a count of zero; each large point is a donor’s summed counts, as counts per million. <code><a href="reference/run_sc_exwas.html">run_sc_exwas()</a></code> models these 12 donor sums, six against six, not the cells. (<strong>b</strong>) The test of each gene in each cell type, 10,708 to 11,139 genes per cell type; the seven labelled genes have a <code>padj_global</code> below 0.05. With 12 donors the data set shows how the functions work and supports no conclusion about smoking. The figure is drawn by <code>inst/scripts/make_readme_figure.R</code>. Data: the cells of Goldfarbmuren <em>et al.</em> (2020) in the Human Lung Cell Atlas of Sikkema <em>et al.</em> (2023); see <a href="#hlca-data-provenance">HLCA data provenance</a>.</p>
 </blockquote>
 <p>It is written for an environmental-health or exposome analyst, or a single-cell analyst given a table of donor exposures, who has an annotated <code>SingleCellExperiment</code> with raw counts and asks which genes, in which cell types, vary with an exposure after adjustment for a few covariates.</p>
 <p>The current code has three design limits:</p>
@@ -332,6 +332,24 @@ DataFrame with 6 rows and 6 columns
 <a href="vignettes/permutation-and-power.Rmd">Permutation and power</a>: checks of a result on the airway data, by permuting the exposure among the donors and by a second backend, the two adjustments of the p-values, and a power approximation</li>
 </ul>
 <p>On every push to <code>main</code>, GitHub Actions run <code>R CMD check</code> on Linux, macOS and Windows, <code>BiocCheck</code>, the test coverage and a check of the citation, the links and the spelling; the workflows are in <code>.github/workflows</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="key-references">Key references<a class="anchor" aria-label="anchor" href="#key-references"></a>
+</h2>
+<ul>
+<li>Benjamini Y, Hochberg Y (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. <em>Journal of the Royal Statistical Society, Series B</em> 57(1):289-300. <a href="doi:10.1111/j.2517-6161.1995.tb02031.x" class="uri">doi:10.1111/j.2517-6161.1995.tb02031.x</a>
+</li>
+<li>Chen Y, Chen L, Lun ATL, Baldoni PL, Smyth GK (2025). edgeR v4: powerful differential analysis of sequencing data with expanded functionality and improved support for small counts and larger datasets. <em>Nucleic Acids Research</em> 53(2):gkaf018. <a href="doi:10.1093/nar/gkaf018" class="uri">doi:10.1093/nar/gkaf018</a>
+</li>
+<li>Goldfarbmuren KC, Jackson ND, Sajuthi SP, <em>et al.</em> (2020). Dissecting the cellular specificity of smoking effects and reconstructing lineages in the human airway epithelium. <em>Nature Communications</em> 11:2485. <a href="doi:10.1038/s41467-020-16239-z" class="uri">doi:10.1038/s41467-020-16239-z</a>
+</li>
+<li>Sikkema L, Ramírez-Suástegui C, Strobl DC, <em>et al.</em> (2023). An integrated cell atlas of the lung in health and disease. <em>Nature Medicine</em> 29(6):1563-1577. <a href="doi:10.1038/s41591-023-02327-2" class="uri">doi:10.1038/s41591-023-02327-2</a>
+</li>
+<li>Squair JW, Gautier M, Kathe C, <em>et al.</em> (2021). Confronting false discoveries in single-cell differential expression. <em>Nature Communications</em> 12:5692. <a href="doi:10.1038/s41467-021-25960-2" class="uri">doi:10.1038/s41467-021-25960-2</a>
+</li>
+<li>Su Y, Chen D, Yuan D, <em>et al.</em> (2020). Multi-omics resolves a sharp disease-state shift between mild and moderate COVID-19. <em>Cell</em> 183(6):1479-1495.e20. <a href="doi:10.1016/j.cell.2020.10.037" class="uri">doi:10.1016/j.cell.2020.10.037</a>
+</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="licence-and-citation">Licence and citation<a class="anchor" aria-label="anchor" href="#licence-and-citation"></a>

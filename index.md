@@ -33,6 +33,9 @@ data](reference/figures/readme_donor_unit.png)
 > labelled genes have a `padj_global` below 0.05. With 12 donors the
 > data set shows how the functions work and supports no conclusion about
 > smoking. The figure is drawn by `inst/scripts/make_readme_figure.R`.
+> Data: the cells of Goldfarbmuren *et al.* (2020) in the Human Lung
+> Cell Atlas of Sikkema *et al.* (2023); see [HLCA data
+> provenance](#hlca-data-provenance).
 
 It is written for an environmental-health or exposome analyst, or a
 single-cell analyst given a table of donor exposures, who has an
@@ -312,6 +315,31 @@ On every push to `main`, GitHub Actions run `R CMD check` on Linux,
 macOS and Windows, `BiocCheck`, the test coverage and a check of the
 citation, the links and the spelling; the workflows are in
 `.github/workflows`.
+
+## Key references
+
+- Benjamini Y, Hochberg Y (1995). Controlling the false discovery rate:
+  a practical and powerful approach to multiple testing. *Journal of the
+  Royal Statistical Society, Series B* 57(1):289-300.
+  <doi:10.1111/j.2517-6161.1995.tb02031.x>
+- Chen Y, Chen L, Lun ATL, Baldoni PL, Smyth GK (2025). edgeR v4:
+  powerful differential analysis of sequencing data with expanded
+  functionality and improved support for small counts and larger
+  datasets. *Nucleic Acids Research* 53(2):gkaf018.
+  <doi:10.1093/nar/gkaf018>
+- Goldfarbmuren KC, Jackson ND, Sajuthi SP, *et al.* (2020). Dissecting
+  the cellular specificity of smoking effects and reconstructing
+  lineages in the human airway epithelium. *Nature Communications*
+  11:2485. <doi:10.1038/s41467-020-16239-z>
+- Sikkema L, Ramírez-Suástegui C, Strobl DC, *et al.* (2023). An
+  integrated cell atlas of the lung in health and disease. *Nature
+  Medicine* 29(6):1563-1577. <doi:10.1038/s41591-023-02327-2>
+- Squair JW, Gautier M, Kathe C, *et al.* (2021). Confronting false
+  discoveries in single-cell differential expression. *Nature
+  Communications* 12:5692. <doi:10.1038/s41467-021-25960-2>
+- Su Y, Chen D, Yuan D, *et al.* (2020). Multi-omics resolves a sharp
+  disease-state shift between mild and moderate COVID-19. *Cell*
+  183(6):1479-1495.e20. <doi:10.1016/j.cell.2020.10.037>
 
 ## Licence and citation
 
