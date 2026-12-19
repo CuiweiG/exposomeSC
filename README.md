@@ -36,7 +36,7 @@ donor as the unit of inference. It tests one exposure at a time;
 > genes per cell type; the seven labelled genes have a `padj_global`
 > below 0.05. With 12 donors the data set shows how the functions work
 > and supports no conclusion about smoking. The figure is drawn by
-> `inst/scripts/make_readme_figure.R`. Data: the cells of
+> `data-raw/make_readme_figure.R`. Data: the cells of
 > Goldfarbmuren *et al.* (2020) in the Human Lung Cell Atlas of
 > Sikkema *et al.* (2023); see [HLCA data provenance](#hlca-data-provenance).
 

@@ -3,7 +3,7 @@
 ## Draws man/figures/readme_donor_unit.png, the figure of the README, from the
 ## airway example data shipped with the package, and prints the numbers that
 ## its caption quotes. Run from the package root, with the package installed:
-##   Rscript inst/scripts/make_readme_figure.R
+##   Rscript data-raw/make_readme_figure.R
 ## Needs ggplot2, ggrepel, patchwork, ragg and systemfonts, which the package
 ## itself does not depend on.
 

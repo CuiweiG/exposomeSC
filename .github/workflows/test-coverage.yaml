@@ -17,6 +17,11 @@ env:
 jobs:
   test-coverage:
     runs-on: ubuntu-latest
+    # id-token: write lets the Codecov step sign in with GitHub's OIDC
+    # token, so no upload token has to be kept as a secret.
+    permissions:
+      contents: read
+      id-token: write
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
 
@@ -46,13 +51,13 @@ jobs:
 
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7
         with:
-          # A failed upload fails the job only once the CODECOV_TOKEN secret
-          # is set; until then the coverage summary is in the step above.
-          fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
+          # Pull requests from forks get no OIDC token, so only pushes fail
+          # the job when the upload fails.
+          use_oidc: true
+          fail_ci_if_error: ${{ github.event_name != 'pull_request' }}
           files: ./cobertura.xml
           plugins: noop
           disable_search: true
-          token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Show testthat output
         if: always()
