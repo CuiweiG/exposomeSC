@@ -17,6 +17,9 @@ permissions: read-all
 
 env:
   R_VERSION: ${{ startsWith(github.base_ref || github.ref_name, 'RELEASE_') && '4.7' || 'devel' }}
+  # pak takes Bioconductor packages from the Posit mirror by default,
+  # which can fall days behind bioconductor.org.
+  R_BIOC_MIRROR: https://bioconductor.org
 
 jobs:
   docs-check:

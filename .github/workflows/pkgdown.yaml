@@ -17,6 +17,11 @@ name: pkgdown
 
 permissions: read-all
 
+env:
+  # pak takes Bioconductor packages from the Posit mirror by default,
+  # which can fall days behind bioconductor.org.
+  R_BIOC_MIRROR: https://bioconductor.org
+
 jobs:
   pkgdown:
     runs-on: ubuntu-latest

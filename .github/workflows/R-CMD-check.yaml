@@ -19,6 +19,9 @@ permissions: read-all
 
 env:
   R_VERSION: ${{ startsWith(github.base_ref || github.ref_name, 'RELEASE_') && '4.7' || 'devel' }}
+  # pak takes Bioconductor packages from the Posit mirror by default,
+  # which can fall days behind bioconductor.org.
+  R_BIOC_MIRROR: https://bioconductor.org
 
 jobs:
   R-CMD-check:
@@ -45,11 +48,11 @@ jobs:
           r-version: ${{ runner.os == 'Windows' && env.R_VERSION == 'devel' && 'release' || env.R_VERSION }}
           http-user-agent: ${{ runner.os == 'Linux' && env.R_VERSION == 'devel' && 'release' || '' }}
 
-      # On Windows, R-devel defaults to Bioconductor 3.24, which has no
-      # binaries for R-devel, and BiocParallel then fails to build from
-      # source. Bioconductor 3.25 lacks Windows binaries for some of the
-      # dependencies, so on main the Windows job uses R release with the
-      # 3.24 binaries instead.
+      # On Windows, R-devel gets Bioconductor 3.24, which has no binaries
+      # for R-devel, so every Bioconductor dependency would be built from
+      # source, and Bioconductor 3.25 lacks Windows binaries for some of
+      # them. On main the Windows job therefore uses R release with the
+      # 3.24 binaries.
       - name: Use the Bioconductor 3.24 binaries (Windows, main)
         if: runner.os == 'Windows' && env.R_VERSION == 'devel'
         run: echo "R_BIOC_VERSION=3.24" >> "$GITHUB_ENV"
