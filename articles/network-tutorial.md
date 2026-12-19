@@ -493,7 +493,7 @@ many that 43 donors are compatible with.
 ``` r
 
 sessionInfo()
-#> R Under development (unstable) (2026-12-15 r91103)
+#> R Under development (unstable) (2026-12-17 r91109)
 #> Platform: x86_64-pc-linux-gnu
 #> Running under: Ubuntu 26.04.1 LTS
 #> 
@@ -539,7 +539,7 @@ sessionInfo()
 #> [37] MASS_7.3-66           cli_3.6.6             rmarkdown_2.32       
 #> [40] ragg_1.6.0            otel_0.3.0            cachem_1.1.0         
 #> [43] ggforce_0.6.0         parallel_4.7.0        BiocManager_1.30.27  
-#> [46] XVector_0.54.0        vctrs_0.7.4           Matrix_1.7-7         
+#> [46] XVector_0.54.0        vctrs_0.7.4           Matrix_1.7-8         
 #> [49] jsonlite_2.0.0        bookdown_0.48         glasso_1.11          
 #> [52] BiocNeighbors_2.8.0   ggrepel_0.9.8         systemfonts_1.3.6    
 #> [55] locfit_1.5-9.12       jquerylib_0.1.4       tidyr_1.3.2          

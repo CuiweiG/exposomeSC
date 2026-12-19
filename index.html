@@ -5,19 +5,25 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Cell-Type-Resolved Exposome-Wide Association Studies for Single-Cell RNA-seq • exposomeSC</title>
-<script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" sizes="any" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
+<script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Cell-Type-Resolved Exposome-Wide Association Studies for Single-Cell RNA-seq">
 <meta name="description" content="Tests donor-level environmental exposures for association with gene expression within cell types in multi-donor single-cell RNA-seq: pseudobulk differential expression of a donor-level exposure, per cell type. As in an exposome-wide association study (ExWAS), each exposure is tested on its own; several exposures are tested in turn, with one multiplicity correction across them. The package extends SingleCellExperiment to hold donor-level exposure measurements alongside the cells, and aggregates raw counts by donor and cell type so that the donor, not the cell, is the unit of inference (Squair et al. 2021 &lt;doi:10.1038/s41467-021-25960-2&gt;). The default analysis fits robust edgeR quasi-likelihood models with exposure-independent expression filtering, complete-transcriptome library sizes, design-rank checks and multiplicity correction across all genes and cell types. DESeq2, or limma-voom through variancePartition with fixed effects only, can be used instead, with the same group-size, identifiability and collinearity checks (only the edgeR backend also requires more than two residual degrees of freedom) but their own gene filter and library sizes. Further functions cover donor-level cell-type composition, polynomial and smooth fits of expression on an exposure with a test of departure from linearity, exposure mixtures, meta-analysis across cohorts, an approximate power calculation, gene set testing with fgsea and imputation below the limit of detection. Exploratory functions estimate cross-omic networks within a cell type. All results are associations; the package does not identify causal effects.">
 <meta property="og:description" content="Tests donor-level environmental exposures for association with gene expression within cell types in multi-donor single-cell RNA-seq: pseudobulk differential expression of a donor-level exposure, per cell type. As in an exposome-wide association study (ExWAS), each exposure is tested on its own; several exposures are tested in turn, with one multiplicity correction across them. The package extends SingleCellExperiment to hold donor-level exposure measurements alongside the cells, and aggregates raw counts by donor and cell type so that the donor, not the cell, is the unit of inference (Squair et al. 2021 &lt;doi:10.1038/s41467-021-25960-2&gt;). The default analysis fits robust edgeR quasi-likelihood models with exposure-independent expression filtering, complete-transcriptome library sizes, design-rank checks and multiplicity correction across all genes and cell types. DESeq2, or limma-voom through variancePartition with fixed effects only, can be used instead, with the same group-size, identifiability and collinearity checks (only the edgeR backend also requires more than two residual degrees of freedom) but their own gene filter and library sizes. Further functions cover donor-level cell-type composition, polynomial and smooth fits of expression on an exposure with a test of departure from linearity, exposure mixtures, meta-analysis across cohorts, an approximate power calculation, gene set testing with fgsea and imputation below the limit of detection. Exploratory functions estimate cross-omic networks within a cell type. All results are associations; the package does not identify causal effects.">
+<meta property="og:image" content="/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="index.html">exposomeSC</a>
 
@@ -46,6 +52,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/CuiweiG/exposomeSC/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -53,16 +67,23 @@
   </div>
 </nav><div class="container template-home">
 <div class="row">
-  <main id="main" class="col-md-9"><div class="section level1" align="center">
-<div class="page-header"><h1 id="exposomesc">exposomeSC<a class="anchor" aria-label="anchor" href="#exposomesc"></a>
-</h1></div>
-<p><em>Pseudobulk differential expression of a donor-level exposure, per cell type, in multi-donor single-cell RNA-seq</em></p>
-<p><a href="https://bioconductor.org/packages/devel/bioc/html/exposomeSC.html" class="external-link"><img src="https://img.shields.io/badge/Bioconductor-devel-blue.svg" alt="Bioconductor devel"></a> <a href="https://doi.org/10.18129/B9.bioc.exposomeSC" class="external-link"><img src="https://img.shields.io/badge/DOI-10.18129%2FB9.bioc.exposomeSC-blue.svg" alt="DOI"></a> <a href="https://opensource.org/licenses/Artistic-2.0" class="external-link"><img src="https://img.shields.io/badge/License-Artistic--2.0-blue.svg" alt="License: Artistic-2.0"></a></p>
+  <main id="main" class="col-md-9"><div class="section level1">
+<div class="page-header">
+<img src="logo.png" class="logo" alt=""><h1 id="exposomesc-">exposomeSC <a class="anchor" aria-label="anchor" href="#exposomesc-"></a>
+</h1>
 </div>
+<!-- badges: start -->
+
+<p><em>Pseudobulk differential expression of a donor-level exposure, per cell type, in multi-donor single-cell RNA-seq</em></p>
 <div class="section level2">
 <h2 id="what-it-does">What it does<a class="anchor" aria-label="anchor" href="#what-it-does"></a>
 </h2>
 <p><code>exposomeSC</code> tests a donor-level exposure, such as smoking status or the plasma level of a compound, for association with gene expression within each cell type of a single-cell RNA-seq cohort in which each donor contributes many cells. The exposure is a property of the donor, so cells from one donor are measurements of the same unit rather than independent replicates. The package therefore sums the raw counts of each donor and cell type and fits one model per cell type, by default a robust edgeR quasi-likelihood model, with the donor as the unit of inference. It tests one exposure at a time; <code><a href="reference/run_multi_exwas.html">run_multi_exwas()</a></code> tests several in turn and adjusts across all of them.</p>
+<p align="center">
+<img src="reference/figures/readme_donor_unit.png" width="100%" alt="Expression of one gene in single cells and in donor sums, and the test results of each cell type, in the airway example data"></p>
+<blockquote>
+<p><strong>Figure 1 | The donor is the unit of analysis.</strong> The first analysis below, run on the 352 airway cells of the shipped data set. (<strong>a</strong>) <em>IL1R2</em>, the gene with the smallest <em>p</em>-value in basal cells. Each grey point is one of the 120 basal cells, ten from each of the 12 donors, and in 95 of them the gene has a count of zero; each large point is a donor’s summed counts, as counts per million. <code><a href="reference/run_sc_exwas.html">run_sc_exwas()</a></code> models these 12 donor sums, six against six, not the cells. (<strong>b</strong>) The test of each gene in each cell type, 10,708 to 11,139 genes per cell type; the seven labelled genes have a <code>padj_global</code> below 0.05. With 12 donors the data set shows how the functions work and supports no conclusion about smoking. The figure is drawn by <code>inst/scripts/make_readme_figure.R</code>.</p>
+</blockquote>
 <p>It is written for an environmental-health or exposome analyst, or a single-cell analyst given a table of donor exposures, who has an annotated <code>SingleCellExperiment</code> with raw counts and asks which genes, in which cell types, vary with an exposure after adjustment for a few covariates.</p>
 <p>The current code has three design limits:</p>
 <ul>
@@ -322,7 +343,7 @@ DataFrame with 6 rows and 6 columns
 <p>The two provenance sections above and the help pages of the data sets name the sources and the publications to cite.</p>
 <p>To cite the package, use <code>citation("exposomeSC")</code>: it gives the Bioconductor DOI, <a href="https://doi.org/10.18129/B9.bioc.exposomeSC" class="external-link">10.18129/B9.bioc.exposomeSC</a>, and the version installed. When you use the shipped data sets, please cite their primary publications as well.</p>
 </div>
-
+</div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
@@ -361,7 +382,14 @@ DataFrame with 6 rows and 6 columns
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://bioconductor.org/packages/devel/bioc/html/exposomeSC.html" class="external-link"><img src="https://img.shields.io/badge/Bioconductor-devel-blue.svg" alt="Bioconductor devel"></a></li>
+<li><a href="https://doi.org/10.18129/B9.bioc.exposomeSC" class="external-link"><img src="https://img.shields.io/badge/DOI-10.18129%2FB9.bioc.exposomeSC-blue.svg" alt="DOI"></a></li>
+<li><a href="https://opensource.org/licenses/Artistic-2.0" class="external-link"><img src="https://img.shields.io/badge/License-Artistic--2.0-blue.svg" alt="License: Artistic-2.0"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>

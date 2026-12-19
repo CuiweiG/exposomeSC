@@ -430,7 +430,7 @@ to `n_donors`.
 ``` r
 
 sessionInfo()
-#> R Under development (unstable) (2026-12-15 r91103)
+#> R Under development (unstable) (2026-12-17 r91109)
 #> Platform: x86_64-pc-linux-gnu
 #> Running under: Ubuntu 26.04.1 LTS
 #> 
@@ -474,7 +474,7 @@ sessionInfo()
 #> [31] stringi_1.8.9            bslib_0.12.0             RColorBrewer_1.1-3      
 #> [34] limma_4.0.0              boot_1.3-32              jquerylib_0.1.4         
 #> [37] numDeriv_2016.8-1.1      Rcpp_1.1.2               bookdown_0.48           
-#> [40] iterators_1.0.14         knitr_1.52               Matrix_1.7-7            
+#> [40] iterators_1.0.14         knitr_1.52               Matrix_1.7-8            
 #> [43] splines_4.7.0            tidyselect_1.2.1         abind_1.4-8             
 #> [46] yaml_2.3.12              gplots_3.3.0             codetools_0.2-20        
 #> [49] plyr_1.8.9               lattice_0.23-1           tibble_3.3.1            

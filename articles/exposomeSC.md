@@ -1058,7 +1058,7 @@ packages directly.
 ``` r
 
 sessionInfo()
-#> R Under development (unstable) (2026-12-15 r91103)
+#> R Under development (unstable) (2026-12-17 r91109)
 #> Platform: x86_64-pc-linux-gnu
 #> Running under: Ubuntu 26.04.1 LTS
 #> 
@@ -1100,7 +1100,7 @@ sessionInfo()
 #>  [25] pbkrtest_0.5.5           plyr_1.8.9               sandwich_3.1-3          
 #>  [28] rootSolve_1.8.2.4        zoo_1.9-1                cachem_1.1.0            
 #>  [31] lifecycle_1.0.5          iterators_1.0.14         pkgconfig_2.0.3         
-#>  [34] Matrix_1.7-7             R6_2.6.1                 fastmap_1.2.0           
+#>  [34] Matrix_1.7-8             R6_2.6.1                 fastmap_1.2.0           
 #>  [37] rbibutils_2.4.1          digest_0.6.39            numDeriv_2016.8-1.1     
 #>  [40] textshaping_1.1.0        beachmat_2.30.0          metadat_1.6-0           
 #>  [43] abind_1.4-8              mgcv_1.9-5               compiler_4.7.0          

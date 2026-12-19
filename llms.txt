@@ -3,12 +3,6 @@
 *Pseudobulk differential expression of a donor-level exposure, per cell
 type, in multi-donor single-cell RNA-seq*
 
-[![Bioconductor
-devel](https://img.shields.io/badge/Bioconductor-devel-blue.svg)](https://bioconductor.org/packages/devel/bioc/html/exposomeSC.html)
-[![DOI](https://img.shields.io/badge/DOI-10.18129%2FB9.bioc.exposomeSC-blue.svg)](https://doi.org/10.18129/B9.bioc.exposomeSC)
-[![License:
-Artistic-2.0](https://img.shields.io/badge/License-Artistic--2.0-blue.svg)](https://opensource.org/licenses/Artistic-2.0)
-
 ## What it does
 
 `exposomeSC` tests a donor-level exposure, such as smoking status or the
@@ -22,6 +16,23 @@ robust edgeR quasi-likelihood model, with the donor as the unit of
 inference. It tests one exposure at a time;
 [`run_multi_exwas()`](reference/run_multi_exwas.md) tests several in
 turn and adjusts across all of them.
+
+![Expression of one gene in single cells and in donor sums, and the test
+results of each cell type, in the airway example
+data](reference/figures/readme_donor_unit.png)
+
+> **Figure 1 \| The donor is the unit of analysis.** The first analysis
+> below, run on the 352 airway cells of the shipped data set. (**a**)
+> *IL1R2*, the gene with the smallest *p*-value in basal cells. Each
+> grey point is one of the 120 basal cells, ten from each of the 12
+> donors, and in 95 of them the gene has a count of zero; each large
+> point is a donor’s summed counts, as counts per million.
+> [`run_sc_exwas()`](reference/run_sc_exwas.md) models these 12 donor
+> sums, six against six, not the cells. (**b**) The test of each gene in
+> each cell type, 10,708 to 11,139 genes per cell type; the seven
+> labelled genes have a `padj_global` below 0.05. With 12 donors the
+> data set shows how the functions work and supports no conclusion about
+> smoking. The figure is drawn by `inst/scripts/make_readme_figure.R`.
 
 It is written for an environmental-health or exposome analyst, or a
 single-cell analyst given a table of donor exposures, who has an
