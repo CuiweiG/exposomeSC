@@ -297,9 +297,9 @@ top[, c("symbol", "celltype", "log2FC", "statistic", "pvalue", "padj",
 #> 3        KILH Multiciliated lineage   2.30558   5.79025 1.98558e-06 0.01105868
 #> 4      CYP1B1                 Basal   5.97497   6.43537 2.86266e-06 0.01532670
 #> 5      MIPOL1 Multiciliated lineage   2.05317   5.50351 5.04406e-06 0.01872859
-#> 6        SAA4             Secretory  -3.46544  -5.41085 8.61588e-06 0.09514516
-#> 7        PSCA Multiciliated lineage   1.32515   5.32518 1.02146e-05 0.02844509
-#> 8      FGFBP1 Multiciliated lineage   2.81946   5.75107 1.33446e-05 0.02861956
+#> 6          MB Multiciliated lineage  -1.64896  -5.18039 1.54159e-05 0.04292934
+#> 7        SAA4             Secretory  -3.46544  -5.23586 2.08030e-05 0.22972795
+#> 8       COTL1                 Basal   2.47159   5.03878 2.23760e-05 0.06442513
 #>   padj_global  n_donors
 #>     <numeric> <integer>
 #> 1   0.0170283        12
@@ -307,9 +307,9 @@ top[, c("symbol", "celltype", "log2FC", "statistic", "pvalue", "padj",
 #> 3   0.0217686        11
 #> 4   0.0235382        12
 #> 5   0.0331798        11
-#> 6   0.0472294        12
-#> 7   0.0479940        11
-#> 8   0.0548628        11
+#> 6   0.0845047        11
+#> 7   0.0888296        12
+#> 8   0.0888296        12
 ```
 
 The result has one row per tested gene and cell type, ordered by
@@ -503,7 +503,7 @@ head(both[, c("symbol", "exposure", "log2FC", "pvalue", "padj_global",
 #>   <character> <character> <numeric>   <numeric>   <numeric> <numeric>
 #> 1       IL1R2     smoking   2.96110 5.17735e-07  0.00554391 0.0110878
 #> 2      CYP1B1     smoking   5.97497 2.86266e-06  0.01532670 0.0306534
-#> 3      TSPAN8     smoking  -2.49851 2.03721e-05  0.05522154 0.1104431
+#> 3       COTL1     smoking   2.47159 2.23760e-05  0.06442513 0.1288503
 ```
 
 A small p-value in one cell type and a large one in another do not show
@@ -565,13 +565,13 @@ enrichment[, c("pathway", "celltype", "NES", "pval", "padj_global", "size")]
 #> DataFrame with 7 rows and 6 columns
 #>               pathway              celltype       NES        pval padj_global
 #>           <character>           <character> <numeric>   <numeric>   <numeric>
-#> 1           secretory                 Basal -0.827794 0.697318008  0.69731801
-#> 2 xenobiotic_response                 Basal  1.158095 0.284536082  0.33195876
-#> 3               cilia Multiciliated lineage -1.564555 0.045194942  0.07909115
-#> 4           secretory Multiciliated lineage  1.838749 0.002449421  0.00857297
-#> 5 xenobiotic_response Multiciliated lineage  1.927211 0.000589535  0.00412674
-#> 6           secretory             Secretory -1.640713 0.021349762  0.04981611
-#> 7 xenobiotic_response             Secretory  1.278132 0.173410405  0.24277457
+#> 1           secretory                 Basal -0.858281 0.653919694  0.65391969
+#> 2 xenobiotic_response                 Basal  1.205584 0.214876033  0.25068871
+#> 3               cilia Multiciliated lineage -1.566389 0.048649131  0.08513598
+#> 4           secretory Multiciliated lineage  1.829412 0.002214869  0.00775204
+#> 5 xenobiotic_response Multiciliated lineage  1.945255 0.000414324  0.00290027
+#> 6           secretory             Secretory -1.587156 0.033693071  0.07861717
+#> 7 xenobiotic_response             Secretory  1.291578 0.166986564  0.23378119
 #>        size
 #>   <integer>
 #> 1         7
@@ -1093,7 +1093,7 @@ sessionInfo()
 #>   [4] magrittr_2.0.5           farver_2.1.2             AER_1.2-17              
 #>   [7] nloptr_2.2.1             rmarkdown_2.32           fs_2.1.0                
 #>  [10] ragg_1.6.0               vctrs_0.7.4              minqa_1.2.8             
-#>  [13] htmltools_0.5.9          S4Arrays_1.14.1          BiocNeighbors_2.8.0     
+#>  [13] htmltools_0.5.9          S4Arrays_1.14.3          BiocNeighbors_2.8.0     
 #>  [16] broom_1.0.13             SparseArray_1.14.0       Formula_1.2-6           
 #>  [19] ppcor_1.1                variancePartition_1.44.0 sass_0.5.0              
 #>  [22] KernSmooth_2.23-27       bslib_0.12.0             desc_1.4.3              
@@ -1105,7 +1105,7 @@ sessionInfo()
 #>  [40] textshaping_1.1.0        beachmat_2.30.0          metadat_1.6-0           
 #>  [43] abind_1.4-8              mgcv_1.9-5               compiler_4.7.0          
 #>  [46] aod_1.3.3                S7_1.0.1                 backports_1.5.1         
-#>  [49] metafor_5.2-1            BiocParallel_1.48.0.1    carData_3.0-6           
+#>  [49] metafor_5.2-1            BiocParallel_1.48.1      carData_3.0-6           
 #>  [52] gplots_3.3.0             MASS_7.3-66              DelayedArray_0.40.0     
 #>  [55] corpcor_1.6.10           gtools_3.9.5             caTools_1.18.5          
 #>  [58] tools_4.7.0              lmtest_0.9-40            otel_0.3.0              
@@ -1113,7 +1113,7 @@ sessionInfo()
 #>  [64] nlme_3.1-173             grid_4.7.0               reshape2_1.4.5          
 #>  [67] fgsea_1.40.0             gtable_0.3.6             tidyr_1.3.2             
 #>  [70] data.table_1.18.6.1      car_3.1-5                XVector_0.54.0          
-#>  [73] pillar_1.11.1            stringr_1.6.0            limma_4.0.0             
+#>  [73] pillar_1.11.1            stringr_1.6.0            limma_4.0.1             
 #>  [76] splines_4.7.0            dplyr_1.2.1              lattice_0.23-1          
 #>  [79] survival_3.8-13          tidyselect_1.2.1         qgcomp_2.19.6           
 #>  [82] knitr_1.52               reformulas_0.4.4         gridExtra_2.3.1         

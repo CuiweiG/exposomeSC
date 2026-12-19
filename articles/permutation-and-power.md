@@ -54,7 +54,7 @@ summarise <- function(fit) {
 }
 summarise(observed)
 #>   tests calls p_below_0.05
-#> 1 10708     2         0.06
+#> 1 10708     2        0.058
 ```
 
 A call is a gene with `padj_global` below 0.05. With one cell type in
@@ -124,26 +124,26 @@ permutations <- do.call(rbind, lapply(fits, function(fit) {
 }))
 permutations
 #>    same_label tests calls p_below_0.05
-#> 1           8 10708     0        0.053
-#> 2           4 10708     0        0.044
-#> 3           6 10708     0        0.038
+#> 1           8 10708     0        0.052
+#> 2           4 10708     0        0.042
+#> 3           6 10708     0        0.037
 #> 4           8 10708     0        0.038
-#> 5           4 10708     0        0.036
-#> 6           8 10708     0        0.047
-#> 7           6 10708     0        0.044
-#> 8           6 10708     0        0.039
-#> 9           8 10708     0        0.042
-#> 10          4 10708     0        0.036
-#> 11          6 10708     0        0.054
-#> 12          2 10708     0        0.046
-#> 13          6 10708     0        0.034
-#> 14          8 10708     0        0.042
-#> 15          4 10708    19        0.110
-#> 16          6 10708     0        0.039
-#> 17          6 10708     0        0.035
-#> 18          4 10708     0        0.061
-#> 19          4 10708     0        0.046
-#> 20          6 10708     1        0.051
+#> 5           4 10708     0        0.034
+#> 6           8 10708     0        0.045
+#> 7           6 10708     0        0.043
+#> 8           6 10708     0        0.038
+#> 9           8 10708     0        0.041
+#> 10          4 10708     0        0.035
+#> 11          6 10708     0        0.052
+#> 12          2 10708     0        0.044
+#> 13          6 10708     0        0.033
+#> 14          8 10708     0        0.041
+#> 15          4 10708    12        0.108
+#> 16          6 10708     0        0.038
+#> 17          6 10708     0        0.034
+#> 18          4 10708     0        0.060
+#> 19          4 10708     0        0.044
+#> 20          6 10708     1        0.049
 statuses <- t(vapply(fits, function(fit) metadata(fit)$status, numeric(12)))
 mirrored <- statuses[, 1] == 0
 statuses[mirrored, ] <- 1 - statuses[mirrored, ]
@@ -157,8 +157,8 @@ the twenty have either. The last number counts the different analyses
 among the twenty, a labelling and its mirror image taken as one: drawn
 each on its own, two could have been the same. In 2 of the 20
 permutations at least one gene was called, and the fraction of p-values
-below 0.05 lay between 0.034 and 0.11, with a mean of 0.047; for the
-observed status it is 0.06.
+below 0.05 lay between 0.033 and 0.108, with a mean of 0.045; for the
+observed status it is 0.058.
 
 ``` r
 
@@ -191,13 +191,12 @@ The permutation with the most calls is worth a look:
 called <- fits[[most]]$gene[fits[[most]]$padj_global < 0.05]
 called <- sort(rowData(x)[called, "symbol"])
 called
-#>  [1] "ARL4D"   "BIRC5"   "CDC20"   "CENPX"   "CHL1"    "CYP26A1" "CYP4B1" 
-#>  [8] "DKK1"    "FOXD1"   "H2AC6"   "H2AZ1"   "MCM3"    "MCM4"    "MCM5"   
-#> [15] "RANBP1"  "SCPEP1"  "TUBA1B"  "TUBB"    "TYMS"
+#>  [1] "ARL4D"  "BIRC5"  "CDC20"  "CENPX"  "DKK1"   "H2AC6"  "MCM3"   "MCM4"  
+#>  [9] "RANBP1" "SCPEP1" "TUBA1B" "TUBB"
 replication <- c("BIRC5", "CDC20", "MCM3", "MCM4", "MCM5", "TYMS")
 ```
 
-The list was read after it was printed. Among its 19 genes are 6 genes
+The list was read after it was printed. Among its 12 genes are 4 genes
 of DNA replication and mitosis: *BIRC5*, *CDC20*, *MCM3*, *MCM4*, *MCM5*
 and *TYMS*. Genes like these are expressed together in dividing cells,
 so they rise and fall together from donor to donor, and one difference
@@ -256,7 +255,7 @@ what would be wrong is to read it as an effect of the status.
 ### What the check shows
 
 - In 18 of the 20 permuted labellings the pipeline calls nothing, and
-  between 0.034 and 0.061 of their p-values are below 0.05. A test that
+  between 0.033 and 0.06 of their p-values are below 0.05. A test that
   called many genes for most labellings would be suspect; that is the
   failure this check can find.
 - The share of p-values below 0.05 describes the p-values at that level
@@ -341,16 +340,16 @@ table(celltype = full$celltype, padj = full$padj < 0.05,
 #>                        padj
 #> celltype                FALSE  TRUE
 #>   Basal                 10706     0
-#>   Multiciliated lineage 11130     5
-#>   Secretory             11042     0
+#>   Multiciliated lineage 11135     1
+#>   Secretory             11043     0
 #> 
 #> , , padj_global = TRUE
 #> 
 #>                        padj
 #> celltype                FALSE  TRUE
 #>   Basal                     0     2
-#>   Multiciliated lineage     0     4
-#>   Secretory                 1     0
+#>   Multiciliated lineage     0     3
+#>   Secretory                 0     0
 ```
 
 The two are answers to different questions. `padj` is the
@@ -469,10 +468,10 @@ sessionInfo()
 #> [16] rmarkdown_2.32           nloptr_2.2.1             ragg_1.6.0              
 #> [19] purrr_1.3.0              xfun_0.64                cachem_1.1.0            
 #> [22] beachmat_2.30.0          jsonlite_2.0.0           EnvStats_4.0.1          
-#> [25] remaCor_0.0.20           DelayedArray_0.40.0      BiocParallel_1.48.0.1   
+#> [25] remaCor_0.0.20           DelayedArray_0.40.0      BiocParallel_1.48.1     
 #> [28] broom_1.0.13             parallel_4.7.0           R6_2.6.1                
 #> [31] stringi_1.8.9            bslib_0.12.0             RColorBrewer_1.1-3      
-#> [34] limma_4.0.0              boot_1.3-32              jquerylib_0.1.4         
+#> [34] limma_4.0.1              boot_1.3-32              jquerylib_0.1.4         
 #> [37] numDeriv_2016.8-1.1      Rcpp_1.1.2               bookdown_0.48           
 #> [40] iterators_1.0.14         knitr_1.52               Matrix_1.7-8            
 #> [43] splines_4.7.0            tidyselect_1.2.1         abind_1.4-8             
@@ -488,7 +487,7 @@ sessionInfo()
 #> [73] fs_2.1.0                 mvtnorm_1.5-0            grid_4.7.0              
 #> [76] tidyr_1.3.2              rbibutils_2.4.1          edgeR_5.0.0             
 #> [79] nlme_3.1-173             cli_3.6.6                textshaping_1.1.0       
-#> [82] S4Arrays_1.14.1          dplyr_1.2.1              corpcor_1.6.10          
+#> [82] S4Arrays_1.14.3          dplyr_1.2.1              corpcor_1.6.10          
 #> [85] gtable_0.3.6             sass_0.5.0               digest_0.6.39           
 #> [88] SparseArray_1.14.0       pbkrtest_0.5.5           farver_2.1.2            
 #> [91] htmltools_0.5.9          pkgdown_2.2.1            lifecycle_1.0.5         
