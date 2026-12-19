@@ -73,6 +73,7 @@ JW
 Jaccard
 KR
 Kancherla
+Kathe
 Keil
 Kenward
 Kohlen
@@ -122,13 +123,16 @@ QRILC
 RAET
 RHB
 ROS
+Ramírez
 Reingold
 Roeder
 Roussos
 SCE
 SCEE
 SL
+SP
 SPATA
+Sajuthi
 Schadt
 Schulze
 Sci
@@ -143,7 +147,9 @@ SpatialExperiment
 Squair
 StARS
 Stat
+Strobl
 SummarizedExperiment
+Suástegui
 TMM
 TRAC
 TYMS
@@ -204,6 +210,7 @@ metafor's
 mgcv
 misordered
 nCount
+nar
 nbinom
 nd
 nonlinear
@@ -234,6 +241,7 @@ sccomp
 sd
 seq
 statmod
+tb
 transcriptomic
 transcriptomics
 tzydswhhb
