@@ -1,5 +1,8 @@
 template:
   bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#4B7F2D"
 
 reference:
   - title: "Container"
